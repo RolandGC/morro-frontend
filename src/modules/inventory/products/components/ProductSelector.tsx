@@ -18,6 +18,7 @@ interface ProductSelectorProps {
     error?: { message?: string };
     disabled?: boolean;
     selectedProduct?: Product;
+    inputRef?: (input: HTMLInputElement | null) => void;
 }
 
 export default function ProductSelector({
@@ -29,6 +30,7 @@ export default function ProductSelector({
     error,
     disabled = false,
     selectedProduct,
+    inputRef,
 }: ProductSelectorProps) {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<Product[]>([]);
@@ -118,18 +120,11 @@ export default function ProductSelector({
                         ? byName.data.data
                         : [];
 
-                console.log("Término:", term);
-                console.log("Productos por barcode:", barcodeProducts);
-
                 // Buscar coincidencia exacta.
-                const exactBarcodeProduct = barcodeProducts.find(
-                    (product) => {
-                        const barcode = (product as Product & {
-                            barcode?: string | number | null;
-                        }).barcode;
-
-                        return String(barcode ?? "").trim() === term;
-                    }
+                const exactBarcodeProduct = barcodeProducts.find((product) =>
+                    product.product_units?.some(
+                        (unit) => String(unit.barcode ?? "").trim() === term
+                    )
                 );
 
                 if (exactBarcodeProduct) {
@@ -208,7 +203,7 @@ export default function ProductSelector({
             <div className="relative">
                 <div
                     className={cn(
-                        "flex h-10 items-center gap-2 rounded-md border bg-background px-3 transition-colors",
+                        "flex h-8 items-center gap-2 rounded-md border bg-background px-3 transition-colors",
                         "focus-within:border-primary",
                         error && "border-red-500",
                         disabled && "cursor-not-allowed opacity-50"
@@ -221,13 +216,17 @@ export default function ProductSelector({
                     )}
 
                     <input
+                        ref={inputRef}
                         value={query}
                         disabled={disabled}
                         placeholder={placeholder}
                         className="h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                        onChange={(event) =>
-                            handleChange(event.target.value)
-                        }
+                        onChange={(event) => handleChange(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                            }
+                        }}
                         onFocus={() => {
                             if (!selectedRef.current && query.trim()) {
                                 setOpen(true);

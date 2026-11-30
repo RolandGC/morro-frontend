@@ -51,6 +51,7 @@ interface SearchResult {
     id: string;
     label: string;
 }
+type AdjustmentType = "increase" | "decrease";
 
 const emptyForm: StockAdjustmentForm = {
     warehouse_id: "",
@@ -187,6 +188,8 @@ export default function StockAdjustmentFormModal({
         Record<string, ProductUnit[]>
     >({});
     const unitRequestRef = useRef<Record<string, number>>({});
+    const productInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+    const focusNewProductRef = useRef(false);
 
     const {
         register,
@@ -207,10 +210,23 @@ export default function StockAdjustmentFormModal({
     });
 
     const watchedItems = useWatch({ control, name: "items" }) ?? [];
+    const [adjustmentTypes, setAdjustmentTypes] = useState<
+        Record<string, AdjustmentType>
+    >({});
 
     useEffect(() => {
-        if (createOpen) reset(emptyForm);
+        if (createOpen) {
+            reset(emptyForm);
+            setAdjustmentTypes({});
+        }
     }, [createOpen, reset]);
+
+    useEffect(() => {
+        if (!focusNewProductRef.current || fields.length === 0) return;
+
+        productInputRefs.current[fields[fields.length - 1].id]?.focus();
+        focusNewProductRef.current = false;
+    }, [fields]);
 
     const warehouseOptions = warehouses.map((warehouse) => ({
         id: warehouse.id,
@@ -250,7 +266,10 @@ export default function StockAdjustmentFormModal({
             }
         );
 
-        setValue(`items.${index}.quantity`, 0);
+        setValue(
+            `items.${index}.quantity`,
+            undefined as unknown as number
+        );
 
         setValue(`items.${index}.unit_cost`, undefined);
 
@@ -269,10 +288,32 @@ export default function StockAdjustmentFormModal({
 
             if (unitRequestRef.current[product.id] !== request) return;
 
+            const loadedUnits = response.data;
             setUnitsByProduct((previous) => ({
                 ...previous,
-                [product.id]: response.data,
+                [product.id]: loadedUnits,
             }));
+
+            const loadedDefault =
+                loadedUnits.find((unit) => unit.is_default) ?? loadedUnits[0];
+            const currentUnitId = getValues(
+                `items.${index}.product_unit_id`
+            );
+
+            if (
+                getValues(`items.${index}.product_id`) === product.id &&
+                (!currentUnitId || currentUnitId === initialDefault?.id)
+            ) {
+                setValue(
+                    `items.${index}.product_unit_id`,
+                    loadedDefault?.id ?? "",
+                    {
+                        shouldDirty: true,
+                        shouldTouch: true,
+                        shouldValidate: true,
+                    }
+                );
+            }
         } catch (error) {
             console.error("Error cargando unidades:", error);
             notify("No se pudieron cargar las unidades del producto", "error");
@@ -294,15 +335,36 @@ export default function StockAdjustmentFormModal({
 
     const onSubmit = async (form: StockAdjustmentForm) => {
         try {
-            const response = await stockAdjustmentService.create(form);
+            const payload: StockAdjustmentForm = {
+                ...form,
+                items: form.items.map((item, index) => {
+                    const fieldId = fields[index]?.id;
+                    const type = fieldId
+                        ? adjustmentTypes[fieldId] ?? "increase"
+                        : "increase";
+
+                    return {
+                        ...item,
+                        quantity:
+                            type === "decrease"
+                                ? -Math.abs(item.quantity)
+                                : Math.abs(item.quantity),
+                    };
+                }),
+            };
+
+            const response = await stockAdjustmentService.create(payload);
 
             if (response.status !== 200 && response.status !== 201) {
                 throw new Error("Respuesta inesperada al registrar el ajuste");
             }
 
             notify("Ajuste de stock registrado correctamente", "success");
+
             reset(emptyForm);
+            setAdjustmentTypes({});
             close();
+
             await fetchData();
             onSuccess?.();
         } catch (error) {
@@ -377,14 +439,15 @@ export default function StockAdjustmentFormModal({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    onClick={() =>
+                                    onClick={() => {
+                                        focusNewProductRef.current = true;
                                         append({
                                             product_id: "",
                                             product_unit_id: "",
-                                            quantity: 0,
+                                            quantity: undefined as unknown as number,
                                             unit_cost: undefined,
-                                        })
-                                    }
+                                        });
+                                    }}
                                 >
                                     <Plus className="mr-1.5 size-4" />
                                     Agregar producto
@@ -416,7 +479,7 @@ export default function StockAdjustmentFormModal({
                                         return (
                                             <div
                                                 key={field.id}
-                                                className="grid grid-cols-1 items-start gap-3 rounded-lg border bg-muted/20 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.8fr)_auto]"
+                                                className="grid grid-cols-1 items-start gap-3 rounded-lg border bg-muted/20 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,0.6fr)_minmax(0,0.7fr)_minmax(0,0.6fr)__minmax(0,0.5fr)auto]"
                                             >
                                                 <div>
                                                     <input
@@ -428,6 +491,9 @@ export default function StockAdjustmentFormModal({
                                                     <ProductSelector
                                                         label={`Producto ${index + 1}`}
                                                         value={productId}
+                                                        inputRef={(input) => {
+                                                            productInputRefs.current[field.id] = input;
+                                                        }}
                                                         error={errors.items?.[index]?.product_id}
                                                         onSelect={(product) => {
                                                             void handleProductSelect(index, product);
@@ -474,6 +540,22 @@ export default function StockAdjustmentFormModal({
                                                         />
                                                     )}
                                                 />
+                                                <div className="flex flex-col gap-1">
+                                                    <SimpleSelector
+                                                        label="Tipo"
+                                                        options={[
+                                                            { id: "increase", name: "Aumentar (+)" },
+                                                            { id: "decrease", name: "Disminuir (-)" },
+                                                        ]}
+                                                        value={adjustmentTypes[field.id] ?? "increase"}
+                                                        onSelect={(value) => {
+                                                            setAdjustmentTypes((prev) => ({
+                                                                ...prev,
+                                                                [field.id]: value as AdjustmentType,
+                                                            }));
+                                                        }}
+                                                    />
+                                                </div>
 
                                                 <div className="flex flex-col gap-1">
                                                     <InputText
@@ -483,16 +565,11 @@ export default function StockAdjustmentFormModal({
                                                         step="any"
                                                         register={register}
                                                         registerOptions={{
-                                                            valueAsNumber: true,
+                                                            setValueAs: (value: unknown) =>
+                                                                value === "" || value == null ? undefined : Number(value),
                                                         }}
-                                                        error={
-                                                            errors.items?.[index]
-                                                                ?.quantity
-                                                        }
+                                                        error={errors.items?.[index]?.quantity}
                                                     />
-                                                    <p className="text-[11px] text-muted-foreground">
-                                                        + entra · − sale
-                                                    </p>
                                                 </div>
 
                                                 <div className="flex flex-col gap-1">
@@ -507,11 +584,11 @@ export default function StockAdjustmentFormModal({
                                                                 value: string
                                                             ) =>
                                                                 value.trim() ===
-                                                                ""
+                                                                    ""
                                                                     ? undefined
                                                                     : Number(
-                                                                          value
-                                                                      ),
+                                                                        value
+                                                                    ),
                                                         }}
                                                         error={
                                                             errors.items?.[index]

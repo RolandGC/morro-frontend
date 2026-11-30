@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/empty-state";
 import { useToast } from "@/hooks/useToast";
 import type { Warehouse } from "@/modules/core/warehouses/types/warehouse.types";
 import type { Product } from "@/modules/inventory/products/types/produc.type";
+import ProductSelector from "@/modules/inventory/products/components/ProductSelector";
 
 import { stockComparisonsService } from "../services/stockComparisons.service";
 import { useStockComparisonStore } from "../store/stockComparison.store";
@@ -47,6 +48,9 @@ export default function StockComparisonFormModal({
 }: StockComparisonFormModalProps) {
     const { createOpen, close } = useStockComparisonStore();
     const { notify } = useToast();
+    const [selectedProducts, setSelectedProducts] = useState<Record<string, Product>>({});
+    const productInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+    const focusNewProductRef = useRef(false);
 
     const {
         register,
@@ -71,18 +75,22 @@ export default function StockComparisonFormModal({
         if (createOpen) reset(emptyForm);
     }, [createOpen, reset]);
 
+    useEffect(() => {
+        if (!focusNewProductRef.current || fields.length === 0) return;
+
+        productInputRefs.current[fields[fields.length - 1].id]?.focus();
+        focusNewProductRef.current = false;
+    }, [fields]);
+
     const warehouseOptions = warehouses.map((warehouse) => ({
         id: warehouse.id,
         name: warehouse.name,
     }));
 
-    const productOptions = products.map((product) => ({
-        id: product.id,
-        name: [product.name, product.model].filter(Boolean).join(" - "),
-    }));
-
     const getUnitOptions = (productId: string) => {
-        const product = products.find((item) => item.id === productId);
+        const product =
+            selectedProducts[productId] ??
+            products.find((item) => item.id === productId);
 
         return (product?.product_units ?? []).map((unit) => ({
             id: unit.id,
@@ -92,13 +100,17 @@ export default function StockComparisonFormModal({
         }));
     };
 
-    const handleProductChange = (index: number, productId: string) => {
-        const product = products.find((item) => item.id === productId);
-        const defaultUnit =
-            product?.product_units?.find((unit) => unit.is_default) ??
-            product?.product_units?.[0];
+    const handleProductChange = (index: number, product: Product) => {
+        setSelectedProducts((previous) => ({
+            ...previous,
+            [product.id]: product,
+        }));
 
-        setValue(`items.${index}.product_id`, productId, {
+        const defaultUnit =
+            product.product_units?.find((unit) => unit.is_default) ??
+            product.product_units?.[0];
+
+        setValue(`items.${index}.product_id`, product.id, {
             shouldDirty: true,
             shouldTouch: true,
             shouldValidate: true,
@@ -134,8 +146,7 @@ export default function StockComparisonFormModal({
         }
     };
 
-    const catalogsUnavailable =
-        warehouses.length === 0 || products.length === 0;
+    const catalogsUnavailable = warehouses.length === 0;
 
     return (
         <Dialog
@@ -154,8 +165,8 @@ export default function StockComparisonFormModal({
                 {catalogsUnavailable ? (
                     <EmptyState
                         icon={AlertCircle}
-                        title="No hay almacenes o productos disponibles"
-                        description="Registra almacenes y productos activos antes de crear una comparación."
+                        title="No hay almacenes disponibles"
+                        description="Registra un almacén activo antes de crear una comparación."
                     />
                 ) : (
                     <form
@@ -202,13 +213,14 @@ export default function StockComparisonFormModal({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    onClick={() =>
+                                    onClick={() => {
+                                        focusNewProductRef.current = true;
                                         append({
                                             product_id: "",
                                             product_unit_id: "",
                                             counted_quantity: 0,
-                                        })
-                                    }
+                                        });
+                                    }}
                                 >
                                     <Plus className="mr-1.5 size-4" />
                                     Agregar producto
@@ -242,19 +254,30 @@ export default function StockComparisonFormModal({
                                                             `items.${index}.product_id`
                                                         )}
                                                     />
-                                                    <SimpleSelector
+                                                    <ProductSelector
                                                         label={`Producto ${index + 1}`}
-                                                        options={productOptions}
-                                                        value={
-                                                            selectedProductId ||
-                                                            undefined
-                                                        }
-                                                        onSelect={(id) =>
+                                                        value={selectedProductId}
+                                                        inputRef={(input) => {
+                                                            productInputRefs.current[field.id] = input;
+                                                        }}
+                                                        onSelect={(product) =>
                                                             handleProductChange(
                                                                 index,
-                                                                id
+                                                                product
                                                             )
                                                         }
+                                                        onClear={() => {
+                                                            setValue(`items.${index}.product_id`, "", {
+                                                                shouldDirty: true,
+                                                                shouldTouch: true,
+                                                                shouldValidate: true,
+                                                            });
+                                                            setValue(`items.${index}.product_unit_id`, "", {
+                                                                shouldDirty: true,
+                                                                shouldTouch: true,
+                                                                shouldValidate: true,
+                                                            });
+                                                        }}
                                                         error={
                                                             errors.items?.[index]
                                                                 ?.product_id

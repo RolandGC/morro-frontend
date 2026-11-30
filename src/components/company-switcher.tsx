@@ -8,7 +8,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import router from "next/router";
 
 type SelectedCompany = {
   name?: string;
@@ -55,31 +58,52 @@ export function CompanySwitcher() {
 
   const name = company?.trade_name || company?.name || "Seleccionar empresa";
   const detail = company?.ruc ? `RUC ${company.ruc}` : "Empresa activa";
+  const { isMobile } = useSidebar()
+
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton
-          asChild
-          size="lg"
-          tooltip={name}
-          className="data-[state=open]:bg-sidebar-accent"
-        >
-          <Link href="/select-company">
-            <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Building2 className="size-4" aria-hidden="true" />
-            </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              size="lg"
+              tooltip={name}
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 
-            <span className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-semibold">{name}</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {detail}
+            >
+              <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Building2 className="size-4" aria-hidden="true" />
               </span>
-            </span>
+              <span className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">{name}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {detail}
+                </span>
+              </span>
+              <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            side={isMobile ? "bottom" : "right"}
+            align="end"
+            sideOffset={4}
+          >
+            <DropdownMenuItem className="p-0 font-normal" onClick={() => router.push("/select-company")}>
+                <div className="cursor-pointer grid flex-1 text-left text-sm leading-tight focus:text-destructive px-1 py-1.5">
+                    Cambiar empresa
 
-            <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
-          </Link>
-        </SidebarMenuButton>
+                </div>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="cursor-pointer text-destructive focus:text-destructive"
+            >
+              cerrar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   );
