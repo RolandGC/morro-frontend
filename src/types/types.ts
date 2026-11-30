@@ -100,6 +100,7 @@ export enum sale_status {
     paid = "paid",
     delivered = "delivered",
     cancelled = "cancelled",
+    cancellation_pending = "cancellation_pending",
 }
 
 export enum sale_type {
@@ -143,4 +144,8 @@ export enum series_type {
     boleta_zofra = "boleta_zofra",
     factura_general = "factura_general",
     factura_zofra = "factura_zofra",
+    nota_credito_boleta_general = "nota_credito_boleta_general",
+    nota_credito_boleta_zofra = "nota_credito_boleta_zofra",
+    nota_credito_factura_general = "nota_credito_factura_general",
+    nota_credito_factura_zofra = "nota_credito_factura_zofra",
 }

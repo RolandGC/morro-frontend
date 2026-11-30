@@ -30,6 +30,10 @@ const typeOptions = [
     { id: "3", name: "Boleta ZOFRA", value: series_type.boleta_zofra },
     { id: "4", name: "Factura General", value: series_type.factura_general },
     { id: "5", name: "Factura ZOFRA", value: series_type.factura_zofra },
+    { id: "6", name: "Nota de crédito boleta general", value: series_type.nota_credito_boleta_general },
+    { id: "7", name: "Nota de crédito boleta ZOFRA", value: series_type.nota_credito_boleta_zofra },
+    { id: "8", name: "Nota de crédito factura general", value: series_type.nota_credito_factura_general },
+    { id: "9", name: "Nota de crédito factura ZOFRA", value: series_type.nota_credito_factura_zofra },
 ];
 
 export default function SerieFormModal({ onSuccess, fetchData }: SerieFormProps) {

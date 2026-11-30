@@ -16,7 +16,10 @@ export const serieSchema = z.object({
     next_number: z.number().int().min(1, 'El inicio debe ser mayor o igual a 1'),
 }).superRefine((data, ctx) => {
     if (
-        (data.type === series_type.boleta_general || data.type === series_type.boleta_zofra) &&
+        (data.type === series_type.boleta_general ||
+            data.type === series_type.boleta_zofra ||
+            data.type === series_type.nota_credito_boleta_general ||
+            data.type === series_type.nota_credito_boleta_zofra) &&
         !/^B[A-Z0-9]{3}$/.test(data.series)
     ) {
         ctx.addIssue({
@@ -27,7 +30,10 @@ export const serieSchema = z.object({
     }
 
     if (
-        (data.type === series_type.factura_general || data.type === series_type.factura_zofra) &&
+        (data.type === series_type.factura_general ||
+            data.type === series_type.factura_zofra ||
+            data.type === series_type.nota_credito_factura_general ||
+            data.type === series_type.nota_credito_factura_zofra) &&
         !/^F[A-Z0-9]{3}$/.test(data.series)
     ) {
         ctx.addIssue({

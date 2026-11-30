@@ -23,6 +23,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table"
 import { useEffect, useState } from "react"
 import { SaleQueryParams } from "../types/sale.types"
+import { sale_status } from "@/types/types"
 import InputSearch from "@/components/InputSearch"
 import { Customer } from "../../customers/types/customer.type"
 import { customerService } from "../../customers/services/customer.service"
@@ -152,6 +153,29 @@ export function SaleDataTable<TData, TValue>({
                             handleFilter("page", 1)
                         }}
                     />
+
+                    <select
+                        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                        value={filter.status ?? ""}
+                        onChange={(event) => {
+                            handleFilter(
+                                "status",
+                                event.target.value
+                                    ? (event.target.value as sale_status)
+                                    : undefined
+                            );
+                            handleFilter("page", 1);
+                        }}
+                    >
+                        <option value="">Todos los estados</option>
+                        <option value={sale_status.pending}>Pendiente</option>
+                        <option value={sale_status.paid}>Pagado</option>
+                        <option value={sale_status.delivered}>Entregado</option>
+                        <option value={sale_status.cancellation_pending}>
+                            Anulación pendiente
+                        </option>
+                        <option value={sale_status.cancelled}>Anulado</option>
+                    </select>
 
                     {selectedCustomer && (
                         <Button

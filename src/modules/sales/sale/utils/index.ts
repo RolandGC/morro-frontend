@@ -7,13 +7,16 @@ export function translateSaleStatus(saleStatus: sale_status) {
             translate = "Enviado"
             break;
         case sale_status.cancelled:
-            translate = "Cancelado"
+            translate = "Anulada"
             break;
         case sale_status.pending:
             translate = "Pendiente"
             break;
         case sale_status.paid:
             translate = "Pagado"
+            break;
+        case sale_status.cancellation_pending:
+            translate = "Anulación pendiente"
             break;
         default:
             break;

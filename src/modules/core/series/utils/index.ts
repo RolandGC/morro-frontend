@@ -24,6 +24,18 @@ export const translateSerieType = (serieType: series_type): string => {
         case series_type.factura_zofra:
             translate = "Factura ZOFRA"
             break;
+        case series_type.nota_credito_boleta_general:
+            translate = "Nota de crédito boleta general"
+            break;
+        case series_type.nota_credito_boleta_zofra:
+            translate = "Nota de crédito boleta ZOFRA"
+            break;
+        case series_type.nota_credito_factura_general:
+            translate = "Nota de crédito factura general"
+            break;
+        case series_type.nota_credito_factura_zofra:
+            translate = "Nota de crédito factura ZOFRA"
+            break;
         default:
             break;
     }

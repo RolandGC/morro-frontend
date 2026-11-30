@@ -201,7 +201,9 @@ export function CashSessionDetailModal({
                                                 <TableCell>
                                                     {movement.type === "sale_payment"
                                                         ? "Venta"
-                                                        : "Cobro"}
+                                                        : movement.type === "refund"
+                                                            ? "Devolución"
+                                                            : "Cobro"}
                                                 </TableCell>
                                                 <TableCell>
                                                     {movement.payment_account_name}

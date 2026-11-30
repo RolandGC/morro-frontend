@@ -251,9 +251,9 @@ export default function TicketFormModal({
             if (response.status !== 200 && response.status !== 201)
                 throw new Error("No se pudo emitir la boleta");
 
-            const data: ComprobanteResponse[] = Array.isArray(response.data)
+            const data = (Array.isArray(response.data)
                 ? response.data
-                : [response.data];
+                : [response.data]) as ComprobanteResponse[];
 
             if (!data.length)
                 throw new Error("El backend no devolvió el comprobante");

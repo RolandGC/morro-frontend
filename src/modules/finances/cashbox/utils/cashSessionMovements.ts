@@ -76,6 +76,25 @@ export function getCashSessionMovements(
         });
     }
 
+    for (const refund of session.sale_refunds ?? []) {
+        if (refund.cash_session_id !== session.id) continue;
+        if (!isWithinSession(refund.refunded_at, session)) continue;
+
+        const amount = toNumber(refund.amount_base);
+        if (amount === 0 || !refund.payment_account_id) continue;
+
+        movements.push({
+            id: refund.id,
+            type: "refund",
+            payment_account_id: refund.payment_account_id,
+            payment_account_name:
+                refund.payment_accounts?.name ?? "Cuenta de pago",
+            payment_date: refund.refunded_at ?? null,
+            amount: -amount,
+            description: "Devolución por venta anulada",
+        });
+    }
+
     for (const payment of session.receivable_payments ?? []) {
         if (payment.reversed_at) continue;
         if (payment.cash_session_id !== session.id) continue;

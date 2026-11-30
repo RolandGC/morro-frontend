@@ -57,7 +57,21 @@ export interface CashSessionReceivablePayment {
     receivables?: { sales?: CashSessionRelatedSale | null } | null;
 }
 
-export type CashSessionMovementType = "sale_payment" | "receivable_payment";
+export interface CashSessionRefund {
+    id: string;
+    payment_account_id: string | null;
+    cash_session_id?: string | null;
+    refunded_at: string | null;
+    amount: number | string | null;
+    amount_base: number | string | null;
+    payment_accounts?: CashSessionPaymentAccount | null;
+    sales?: CashSessionRelatedSale | null;
+}
+
+export type CashSessionMovementType =
+    | "sale_payment"
+    | "receivable_payment"
+    | "refund";
 
 /** Movimiento conciliable de la sesión, normalizado para la UI. */
 export interface CashSessionMovement {
@@ -98,6 +112,7 @@ export interface Cashbox {
     cash_session_details: CashSessionDetail[];
     sale_payments?: CashSessionSalePayment[];
     receivable_payments?: CashSessionReceivablePayment[];
+    sale_refunds?: CashSessionRefund[];
 }
 
 export interface CashboxQueryParams {

@@ -1,5 +1,11 @@
 import apiClient from "@/hooks/useAxios";
-import { Sale, SaleQueryParams } from "../types/sale.types";
+import {
+    CancelSalePayload,
+    CancelSaleResult,
+    CancellationPreview,
+    Sale,
+    SaleQueryParams,
+} from "../types/sale.types";
 import { PaginationResponse } from "@/types/types";
 import { AxiosResponse } from "axios";
 import { endpoints } from "@/config/endPoints";
@@ -32,15 +38,24 @@ class SaleService {
         const response = await apiClient.post(endpoints.SALES.COMPLETE(id));
         return response;
     }
-    async cancel(id: string) {
-        const response = await apiClient.post(endpoints.SALES.CANCEL(id));
+    async getCancellationPreview(id: string) {
+        const response = await apiClient.get<CancellationPreview>(
+            endpoints.SALES.CANCELLATION_PREVIEW(id)
+        );
+        return response;
+    }
+    async cancel(id: string, payload: CancelSalePayload) {
+        const response = await apiClient.post<CancelSaleResult>(
+            endpoints.SALES.CANCEL(id),
+            payload
+        );
         return response;
     }
     async getNoteById(id: string) {
         const response = await apiClient.get(`${endpoints.ORDER_NOTE.GET_BY_ID}/${id}`);
         return response;
     }
-    async createTicket(ticket: TicketForm): Promise<AxiosResponse<any>> {
+    async createTicket(ticket: TicketForm): Promise<AxiosResponse<unknown>> {
         const response = await apiClient.post(endpoints.TICKETS.CREATE, ticket);
         return response;
     }

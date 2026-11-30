@@ -126,6 +126,7 @@ export const endpoints = {
         GET_BY_ID: `${baseUrl}/sales`,
         COMPLETE: (id: string) => `${baseUrl}/sales/${id}/complete`,
         CANCEL: (id: string) => `${baseUrl}/sales/${id}/cancel`,
+        CANCELLATION_PREVIEW: (id: string) => `${baseUrl}/sales/${id}/cancellation-preview`,
     },
     RECEIVABLES: {
         GET_ALL: `${baseUrl}/receivables`,

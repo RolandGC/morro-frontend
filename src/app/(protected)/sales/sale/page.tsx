@@ -69,7 +69,12 @@ export default function SalePage() {
         }, 350);
 
         return () => clearTimeout(timer);
-    }, [saleFilter?.date_to, saleFilter?.page, saleFilter?.customer_id,])
+    }, [
+        saleFilter?.date_to,
+        saleFilter?.page,
+        saleFilter?.customer_id,
+        saleFilter?.status,
+    ])
 
     if (loading) {
         return (
