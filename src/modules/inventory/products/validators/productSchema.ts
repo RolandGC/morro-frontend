@@ -12,6 +12,28 @@ import { regime } from "@/types/types";
     brand_id: z.string().min(1, "Debe seleccionar una marca"),
 }); */
 
+const initialUnitSchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(1, "El nombre de la unidad es obligatorio")
+        .max(50, "El nombre de la unidad no puede superar los 50 caracteres"),
+
+    barcode: z
+        .string()
+        .trim()
+        .max(50, "El código de barras no puede superar los 50 caracteres")
+        .optional()
+        .or(z.literal("")),
+
+    sunat_code: z
+        .string()
+        .trim()
+        .max(10, "El código SUNAT no puede superar los 10 caracteres")
+        .optional()
+        .or(z.literal("")),
+});
+
 export const productSchema = z.object({
     name: z
         .string()
@@ -44,6 +66,8 @@ export const productSchema = z.object({
     has_igv: z.boolean(),
 
     track_stock: z.boolean(),
+
+    initial_unit: initialUnitSchema.optional(),
 });
 
 export type ProductForm = z.infer<typeof productSchema>;

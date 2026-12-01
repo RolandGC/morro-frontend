@@ -29,6 +29,7 @@ export interface ProductUnit {
     name: string,
     conversion_factor: number,
     barcode: string,
+    sunat_code?: string | null,
     is_default: boolean,
     created_at: string,
 };

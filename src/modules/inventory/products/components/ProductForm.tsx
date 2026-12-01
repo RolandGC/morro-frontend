@@ -108,14 +108,25 @@ export default function ProductFormModal({
   }, [product, isEditing, resetForm]);
 
   const onSubmit = async (product: ProductForm) => {
-    console.log("DATA OK", product);
     try {
+      const payload: ProductForm = { ...product };
+
+      if (isEditing) {
+        delete payload.initial_unit;
+      } else {
+        payload.initial_unit = {
+          name: product.initial_unit?.name?.trim() || "Unidad",
+          barcode: product.initial_unit?.barcode?.trim() || undefined,
+          sunat_code: product.initial_unit?.sunat_code?.trim() || undefined,
+        };
+      }
+
       let response;
 
       if (isEditing && product_id) {
-        response = await productService.update(product_id, product);
+        response = await productService.update(product_id, payload);
       } else {
-        response = await productService.create(product);
+        response = await productService.create(payload);
       }
 
       if (response.status === 201 || response.status === 200) {
@@ -131,7 +142,16 @@ export default function ProductFormModal({
         onSuccess?.();
       }
     } catch (error) {
-      showToast("Error al guardar el producto", "error");
+      const requestError = error as {
+        response?: { data?: { message?: string | string[] } };
+      };
+      const message = requestError.response?.data?.message;
+      showToast(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message || "Error al guardar el producto",
+        "error",
+      );
       console.error(error);
     }
   };
@@ -302,6 +322,48 @@ export default function ProductFormModal({
                   )}
                 />
               </div>
+
+              {!isEditing && (
+                <div className="rounded-lg border bg-muted/20 p-3">
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Unidad principal</p>
+                      <p className="text-xs text-muted-foreground">
+                        Se creará como unidad base, factor 1 y por defecto.
+                      </p>
+                    </div>
+                    <span className="rounded-full border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+                      Factor 1
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.1fr_1.2fr_0.9fr]">
+                    <InputText
+                      name="initial_unit.name"
+                      label="Nombre"
+                      placeholder="Unidad"
+                      register={register}
+                      error={errors.initial_unit?.name}
+                    />
+
+                    <InputText
+                      name="initial_unit.barcode"
+                      label="Código de barras"
+                      placeholder="Opcional"
+                      register={register}
+                      error={errors.initial_unit?.barcode}
+                    />
+
+                    <InputText
+                      name="initial_unit.sunat_code"
+                      label="Código SUNAT"
+                      placeholder="Ej. NIU"
+                      register={register}
+                      error={errors.initial_unit?.sunat_code}
+                    />
+                  </div>
+                </div>
+              )}
 
               <Controller
                 name="regime"

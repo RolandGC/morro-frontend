@@ -11,6 +11,11 @@ const initialState: ProductForm = {
     track_stock: true,
     category_id: "",
     brand_id: "",
+    initial_unit: {
+        name: "Unidad",
+        barcode: "",
+        sunat_code: "",
+    },
 };
 
 interface ProductStore {
