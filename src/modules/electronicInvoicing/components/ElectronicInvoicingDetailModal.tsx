@@ -29,6 +29,7 @@ import { electronicInvoicingService } from "../services/electronicInvoicing.serv
 import { useElectronicInvoicingStore } from "../store/electronicInvoicing.store";
 import type { ElectronicDocumentDetail } from "../types/electronicInvoicing.types";
 import { getElectronicInvoicingErrorMessage } from "../utils/electronicInvoicingError";
+import { findPreviousUnprocessedDocument } from "../utils/electronicInvoicingSequence";
 import {
   formatDocumentDate,
   formatDocumentDateTime,
@@ -120,6 +121,20 @@ export default function ElectronicInvoicingDetailModal({
 
     setSending(true);
     try {
+      const blocker = await findPreviousUnprocessedDocument(
+        document.company_id,
+        document.series,
+        document.number
+      );
+
+      if (blocker) {
+        showToast(
+          `Debe enviar primero el comprobante ${formatDocumentNumber(blocker.series, blocker.number)}.`,
+          "warning"
+        );
+        return;
+      }
+
       const response = await electronicInvoicingService.send(document.id);
       const data = response.data;
       showToast(

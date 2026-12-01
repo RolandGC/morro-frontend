@@ -28,6 +28,7 @@ import type {
 } from "@/modules/electronicInvoicing/types/electronicInvoicing.types";
 import { getElectronicInvoicingErrorMessage } from "@/modules/electronicInvoicing/utils/electronicInvoicingError";
 import { formatDocumentNumber } from "@/modules/electronicInvoicing/utils/electronicInvoicingFormat";
+import { findPreviousUnprocessedDocument } from "@/modules/electronicInvoicing/utils/electronicInvoicingSequence";
 import {
   getSelectedCompanyId,
   getSelectedWarehouseId,
@@ -175,6 +176,20 @@ export default function BillingSunatPage() {
 
     setSendingId(document.id);
     try {
+      const blocker = await findPreviousUnprocessedDocument(
+        document.company_id,
+        document.series,
+        document.number
+      );
+
+      if (blocker) {
+        showToast(
+          `Debe enviar primero el comprobante ${formatDocumentNumber(blocker.series, blocker.number)}.`,
+          "warning"
+        );
+        return;
+      }
+
       const response = await electronicInvoicingService.send(document.id);
       showToast(
         response.data?.message ||
@@ -210,29 +225,110 @@ export default function BillingSunatPage() {
       return false;
     }
 
+    const selectedDocuments = ids
+      .map((id) => data.find((document) => document.id === id))
+      .filter((document): document is ElectronicDocument => Boolean(document))
+      .sort(
+        (left, right) =>
+          left.series.localeCompare(right.series) || left.number - right.number
+      );
+
+    if (selectedDocuments.length !== ids.length) {
+      showToast("No se pudieron verificar todos los comprobantes seleccionados.", "error");
+      return false;
+    }
+
     const result = await confirmAction(
       "Enviar seleccionados a SUNAT",
-      `Se enviarán ${ids.length} comprobantes seleccionados a SUNAT.`,
+      `Se enviarán ${ids.length} comprobantes seleccionados en orden correlativo por serie.`,
       "Sí, enviar"
     );
     if (!result.isConfirmed) return false;
 
     setSendingBatch(true);
     try {
-      const response = await electronicInvoicingService.sendBatch(ids);
-      if (response.status !== 201 && response.status !== 200) {
-        throw new Error("Respuesta inesperada al enviar el lote");
+      const results: SendBatchResponse["results"] = [];
+      const processedIds = new Set<string>();
+
+      for (const document of selectedDocuments) {
+        const blocker = await findPreviousUnprocessedDocument(
+          document.company_id,
+          document.series,
+          document.number,
+          processedIds
+        );
+
+        if (blocker) {
+          showToast(
+            `Lote detenido. Debe enviar primero el comprobante ${formatDocumentNumber(blocker.series, blocker.number)}.`,
+            "warning"
+          );
+          break;
+        }
+
+        try {
+          const response = await electronicInvoicingService.send(document.id);
+          const sentDocument = response.data;
+          results.push({
+            document_id: document.id,
+            series: sentDocument.series,
+            number: sentDocument.number,
+            status: sentDocument.status,
+            message: sentDocument.message,
+            code: sentDocument.code,
+            hash: sentDocument.hash,
+          });
+
+          if (sentDocument.status === "pending") {
+            showToast(
+              `El comprobante ${formatDocumentNumber(document.series, document.number)} sigue en proceso. El lote se detuvo para respetar la secuencia.`,
+              "warning"
+            );
+            break;
+          }
+
+          processedIds.add(document.id);
+        } catch (error) {
+          results.push({
+            document_id: document.id,
+            series: document.series,
+            number: document.number,
+            status: "error",
+            message: getElectronicInvoicingErrorMessage(
+              error,
+              "No se pudo enviar el comprobante"
+            ),
+          });
+          showToast(
+            `Lote detenido en ${formatDocumentNumber(document.series, document.number)}. Regularice este comprobante antes de continuar con los posteriores.`,
+            "warning"
+          );
+          break;
+        }
       }
 
-      setBatchResult(response.data);
+      if (results.length === 0) return false;
+
+      const response: SendBatchResponse = {
+        total: results.length,
+        results,
+        summary: {
+          accepted: results.filter((item) => item.status === "accepted").length,
+          rejected: results.filter((item) => item.status === "rejected").length,
+          contingency: results.filter((item) => item.status === "contingency").length,
+          error: results.filter((item) => item.status === "error").length,
+        },
+      };
+
+      setBatchResult(response);
       showToast(
-        `Lote procesado: ${response.data.summary.accepted} aceptados, ${response.data.summary.rejected} rechazados, ${response.data.summary.error} con error.`,
-        response.data.summary.error > 0 || response.data.summary.rejected > 0
+        `Lote procesado: ${response.summary.accepted} aceptados, ${response.summary.rejected} rechazados, ${response.summary.error} con error.`,
+        response.summary.error > 0 || response.summary.rejected > 0
           ? "warning"
           : "success"
       );
       await refreshAll();
-      return true;
+      return results.length > 0;
     } catch (error) {
       console.error("Error enviando lote a SUNAT:", error);
       showToast(
