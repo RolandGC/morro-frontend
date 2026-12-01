@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Eye } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/hooks/dateFormat";
+import { formatDateTime } from "@/hooks/dateFormat";
 import { useStockAdjustmentStore } from "@/modules/inventory/stockAdjustment/store/stockAdjustment.store";
 import type { StockAdjustment } from "@/modules/inventory/stockAdjustment/types/stockAdjustment.type";
 
@@ -40,9 +40,9 @@ export const getColumns = (): ColumnDef<StockAdjustment, unknown>[] => [
         header: "Creador",
     },
     {
-        accessorFn: (row) => formatDate(row.created_at),
+        accessorFn: (row) => formatDateTime(row.created_at),
         id: "fecha",
-        header: "Fecha",
+        header: "Fecha y hora",
     },
     {
         accessorFn: (row) => row.stock_adjustment_items?.length ?? 0,
