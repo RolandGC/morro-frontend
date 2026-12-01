@@ -94,7 +94,7 @@ export default function ProductsPage() {
     useEffect(() => {
         const fetchCategoriesAndBrands = async () => {
             try {
-                const categoryResponse = await categoryService.getAll();
+                const categoryResponse = await categoryService.getAll({ limit: 500 });
                 if (categoryResponse.status === 200) {
                     setCategories(categoryResponse.data.data);
                 }
@@ -103,7 +103,7 @@ export default function ProductsPage() {
             }
 
             try {
-                const brandResponse = await brandService.getAll();
+                const brandResponse = await brandService.getAll({ limit: 500 });
                 if (brandResponse.status === 200) {
                     setBrands(brandResponse.data.data);
                 }

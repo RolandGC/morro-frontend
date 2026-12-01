@@ -129,7 +129,7 @@ export default function ProductFormModal({ onSuccess, fetchData }: ProductFormPr
 
     const fetchBrands = async () => {
         try {
-            const response = await brandService.getAll();
+            const response = await brandService.getAll({ limit: 500 });
 
             if (response.status === 200) {
                 useBrandStore.setState({
@@ -157,7 +157,7 @@ export default function ProductFormModal({ onSuccess, fetchData }: ProductFormPr
 
     const fetchCategories = async () => {
         try {
-            const response = await categoryService.getAll();
+            const response = await categoryService.getAll({ limit: 500 });
 
             if (response.status === 200) {
                 useCategoryStore.setState({
