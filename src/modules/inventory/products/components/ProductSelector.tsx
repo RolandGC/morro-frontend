@@ -47,7 +47,11 @@ export default function ProductSelector({
             selectedRef.current = true;
 
             setQuery(
-                [selectedProduct.name, selectedProduct.model]
+                [
+                    selectedProduct.name,
+                    selectedProduct.brands?.name,
+                    selectedProduct.model,
+                ]
                     .filter(Boolean)
                     .join(" - ")
             );
@@ -164,7 +168,7 @@ export default function ProductSelector({
         selectedRef.current = true;
 
         setQuery(
-            [product.name, product.model]
+            [product.name, product.brands?.name, product.model]
                 .filter(Boolean)
                 .join(" - ")
         );
@@ -269,6 +273,11 @@ export default function ProductSelector({
                                         </p>
 
                                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                            {product.brands?.name && (
+                                                <span>
+                                                    Marca: {product.brands.name}
+                                                </span>
+                                            )}
                                             {product.model && (
                                                 <span>
                                                     Modelo: {product.model}
