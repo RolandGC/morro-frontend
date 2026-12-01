@@ -26,7 +26,7 @@ export default function ProductSelector({
     onSelect,
     onClear,
     label = "Producto",
-    placeholder = "Buscar por nombre, SKU o código de barras...",
+    placeholder = "Buscar por nombre, marca o código de barras...",
     error,
     disabled = false,
     selectedProduct,
