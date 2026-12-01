@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/empty-state";
 import { useToast } from "@/hooks/useToast";
+import { confirmAction } from "@/lib/swal";
 import type { Warehouse } from "@/modules/core/warehouses/types/warehouse.types";
 import {
     productService,
@@ -190,6 +191,7 @@ export default function StockAdjustmentFormModal({
     const unitRequestRef = useRef<Record<string, number>>({});
     const productInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
     const focusNewProductRef = useRef(false);
+    const closeConfirmationRef = useRef(false);
 
     const {
         register,
@@ -232,6 +234,24 @@ export default function StockAdjustmentFormModal({
         id: warehouse.id,
         name: warehouse.name,
     }));
+
+    const requestClose = async () => {
+        if (isSubmitting || closeConfirmationRef.current) return;
+
+        closeConfirmationRef.current = true;
+
+        try {
+            const result = await confirmAction(
+                "¿Cerrar ajuste de stock?",
+                "Si cierras ahora, perderás los cambios que no hayas guardado.",
+                "Sí, cerrar"
+            );
+
+            if (result.isConfirmed) close();
+        } finally {
+            closeConfirmationRef.current = false;
+        }
+    };
 
     const handleProductSelect = async (
         index: number,
@@ -377,7 +397,7 @@ export default function StockAdjustmentFormModal({
         <Dialog
             open={createOpen}
             onOpenChange={(value) => {
-                if (!value) close();
+                if (!value) void requestClose();
             }}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl lg:max-w-5xl">
@@ -631,7 +651,7 @@ export default function StockAdjustmentFormModal({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={close}
+                                onClick={() => void requestClose()}
                                 disabled={isSubmitting}
                             >
                                 Cancelar
