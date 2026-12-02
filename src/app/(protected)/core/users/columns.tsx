@@ -32,6 +32,11 @@ export const getColumns = ({ fetchUsers }: ColumnsProps): ColumnDef<User>[] => [
         header: "Apellidos",
     },
     {
+        accessorFn: (row) => row.user_roles.map((role) => role.roles?.display_name).join(", "),
+        id: "roles",
+        header: "Roles",
+    },
+    {
         accessorFn: (row) => row.email,
         id: "email",
         header: "Email",
