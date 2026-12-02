@@ -71,6 +71,7 @@ export interface ElectronicDocument {
   regime: "general" | "zofra";
   series: string;
   number: number;
+  environment: string;
   created_at: string;
   company_id: string;
   customer_id: string | null;

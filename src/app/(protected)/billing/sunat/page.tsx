@@ -178,6 +178,7 @@ export default function BillingSunatPage() {
     try {
       const blocker = await findPreviousUnprocessedDocument(
         document.company_id,
+        document.environment,
         document.series,
         document.number
       );
@@ -253,6 +254,7 @@ export default function BillingSunatPage() {
       for (const document of selectedDocuments) {
         const blocker = await findPreviousUnprocessedDocument(
           document.company_id,
+          document.environment,
           document.series,
           document.number,
           processedIds

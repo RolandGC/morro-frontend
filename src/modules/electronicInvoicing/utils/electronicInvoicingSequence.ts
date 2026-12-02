@@ -1,11 +1,16 @@
 import { electronicInvoicingService } from "../services/electronicInvoicing.service";
 import type { ElectronicDocument } from "../types/electronicInvoicing.types";
 
-const BLOCKING_STATUSES = ["not_sent", "pending"] as const;
+const BLOCKING_STATUSES = [
+  "not_sent",
+  "pending",
+  "contingency",
+] as const;
 const PAGE_SIZE = 100;
 
 export async function findPreviousUnprocessedDocument(
   companyId: string,
+  environment: string,
   series: string,
   number: number,
   ignoredIds: ReadonlySet<string> = new Set()
@@ -21,7 +26,6 @@ export async function findPreviousUnprocessedDocument(
         page,
         limit: PAGE_SIZE,
         company_id: companyId,
-        kind: "all",
         status,
       });
 
@@ -39,6 +43,7 @@ export async function findPreviousUnprocessedDocument(
     pendingDocuments
       .filter(
         (document) =>
+          document.environment === environment &&
           document.series === series &&
           document.number < number &&
           !ignoredIds.has(document.id)
