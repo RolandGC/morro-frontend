@@ -73,14 +73,47 @@ export interface IssuedDocument {
 }
 
 export interface SaleItem {
+  id?: string;
   product_id: string;
   product_unit_id: string;
-  quantity: number;
-  unit_quantity: number;
-  unit_price: number;
-  igv_amount: number;
-  subtotal: number;
+  quantity: number | string;
+  unit_quantity: number | string;
+  unit_price: number | string;
+  igv_amount: number | string;
+  subtotal: number | string;
   is_bonus: boolean;
+  discount?: number | string | null;
+  discount_amount?: number | string | null;
+  product_name?: string | null;
+  products?: {
+    id: string;
+    name: string;
+    model: string;
+    brand_id?: string;
+    brands?: { name: string } | null;
+  } | null;
+  product_units?: {
+    id: string;
+    name: string;
+    conversion_factor: number | string;
+    barcode: string | null;
+    is_default: boolean;
+  } | null;
+}
+
+export interface SalePayment {
+  id: string;
+  amount: number | string;
+  amount_base: number | string;
+  payment_method: string | null;
+  payment_date: string;
+  notes: string | null;
+  payment_accounts?: {
+    id: string;
+    name: string;
+    type: string;
+    bank_name: string | null;
+  } | null;
 }
 export interface SaleQueryParams {
   page?: number;
@@ -190,8 +223,8 @@ export interface SaleDetail {
   price_list_id: string | null;
   currency_id: string;
   exchange_rate: string;
-  sale_type: string;
-  status: string;
+  sale_type: sale_type;
+  status: sale_status;
   subtotal_general: string;
   subtotal_zofra: string;
   igv: string;
@@ -201,6 +234,9 @@ export interface SaleDetail {
   created_at: string;
   updated_at: string;
   observations: string | null;
+  discount?: number | string | null;
+  discount_amount?: number | string | null;
+  sale_payments?: SalePayment[];
 
   customers: Customer;
   companies: Company;

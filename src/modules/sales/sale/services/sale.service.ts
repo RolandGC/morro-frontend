@@ -4,6 +4,7 @@ import {
     CancelSaleResult,
     CancellationPreview,
     Sale,
+    SaleDetail,
     SaleQueryParams,
 } from "../types/sale.types";
 import { PaginationResponse } from "@/types/types";
@@ -22,8 +23,8 @@ class SaleService {
         const response = await apiClient.post(endpoints.SALES.CREATE, sale);
         return response;
     }
-    async getById(id: string) {
-        const response = await apiClient.get(`${endpoints.SALES.GET_BY_ID}/${id}`);
+    async getById(id: string): Promise<AxiosResponse<SaleDetail>> {
+        const response = await apiClient.get<SaleDetail>(`${endpoints.SALES.GET_BY_ID}/${id}`);
         return response;
     }
     async update(id: string, sale: SaleForm): Promise<AxiosResponse<Sale>> {

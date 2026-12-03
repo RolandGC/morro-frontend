@@ -27,6 +27,8 @@ import { sale_status } from "@/types/types"
 import InputSearch from "@/components/InputSearch"
 import { Customer } from "../../customers/types/customer.type"
 import { customerService } from "../../customers/services/customer.service"
+import type { Sale } from "../types/sale.types"
+import SaleDetailModal from "./SaleDetailModal"
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[]
@@ -77,7 +79,7 @@ export function SaleDataTable<TData, TValue>({
     const [customerResults, setCustomerResults] = useState<Customer[]>([]);
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const [customerSearch, setCustomerSearch] = useState("")
-        useState<Customer | null>(null)
+    const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null)
 
     const fetchCustomers = async () => {
         try {
@@ -251,6 +253,21 @@ export function SaleDataTable<TData, TValue>({
                                 <TableRow
                                     key={row.id}
                                     data-state={row.getIsSelected() && "selected"}
+                                    tabIndex={0}
+                                    aria-label="Abrir detalle de venta"
+                                    className="cursor-pointer"
+                                    onClick={(event) => {
+                                        const target = event.target as HTMLElement;
+                                        if (target.closest("button, a, input, select, textarea, [role='menuitem'], [data-row-click-ignore]")) return;
+                                        setSelectedSaleId((row.original as Sale).id);
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.target !== event.currentTarget) return;
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault();
+                                            setSelectedSaleId((row.original as Sale).id);
+                                        }
+                                    }}
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>
@@ -269,6 +286,12 @@ export function SaleDataTable<TData, TValue>({
                     </TableBody>
                 </Table>
             </div>
+            <SaleDetailModal
+                saleId={selectedSaleId}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setSelectedSaleId(null)
+                }}
+            />
             <div className="flex items-center justify-end space-x-2 py-4">
                 <span className="mr-2 text-sm text-muted-foreground">
                     Total: {totalRecords.toLocaleString("es-PE")} registros
