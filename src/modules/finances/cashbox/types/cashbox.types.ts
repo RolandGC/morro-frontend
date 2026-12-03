@@ -1,3 +1,6 @@
+import { Company } from "@/modules/core/companies/types/company.type";
+import { User } from "@/modules/core/user/types/user.types";
+import { Warehouse } from "@/modules/core/warehouses/types/warehouse.types";
 import type { cash_session_status } from "@/types/types";
 
 /** Cuenta de pago tal como viene incluida en las relaciones del backend. */
@@ -106,9 +109,9 @@ export interface Cashbox {
     closed_at: string | null;
     created_at?: string | null;
     updated_at?: string | null;
-    users?: { id: string; name?: string; email?: string } | null;
-    warehouses?: { id: string; name?: string } | null;
-    companies?: { id: string; name?: string } | null;
+    users?: User | null;
+    warehouses?: Warehouse | null;
+    companies?: Company | null;
     cash_session_details: CashSessionDetail[];
     sale_payments?: CashSessionSalePayment[];
     receivable_payments?: CashSessionReceivablePayment[];

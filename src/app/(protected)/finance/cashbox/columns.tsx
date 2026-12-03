@@ -41,7 +41,7 @@ export const getColumns = ({
         header: "Almacén",
     },
     {
-        accessorFn: (row) => row.companies?.name ?? "—",
+        accessorFn: (row) => row.companies?.trade_name ?? "—",
         id: "Empresa",
         header: "Empresa",
     },
