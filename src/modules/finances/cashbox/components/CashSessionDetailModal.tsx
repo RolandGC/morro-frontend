@@ -43,7 +43,7 @@ export function CashSessionDetailModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 aria-describedby={undefined}
-                className="max-h-[90vh] max-w-4xl overflow-y-auto"
+                className="max-h-[90vh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl"
             >
                 <DialogHeader>
                     <DialogTitle className="font-bold text-xl">
