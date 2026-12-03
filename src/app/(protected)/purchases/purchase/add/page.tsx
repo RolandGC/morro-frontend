@@ -612,7 +612,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                                         }}
                                         results={productResults.map((product) => ({
                                             id: product.id,
-                                            label: `${product.name} ${product?.model}`,
+                                            label: `${product.name} ${product?.brands?.name ?? ""} ${product?.model}`,
                                         }))}
                                         onSelect={(product) => {
                                             if (editingIndex === null) return;
