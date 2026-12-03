@@ -516,7 +516,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                                     return (
                                         <TableRow key={field.id}>
                                             <TableCell>
-                                                {product?.name} {product?.model}
+                                                {product?.name} {product?.brands?.name} {product?.model}
                                             </TableCell>
                                             <TableCell>
                                                 {item?.product_unit_id
