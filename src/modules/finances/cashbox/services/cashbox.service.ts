@@ -1,5 +1,6 @@
 import { AxiosResponse } from "axios";
 import { Cashbox, CashboxQueryParams } from "../types/cashbox.types";
+import type { Base64File } from "@/modules/reports/utils/download";
 import {
     CashboxForm,
     CashSessionCloseForm,
@@ -57,6 +58,13 @@ class CashboxService {
         const response = await apiClient.post(
             `${endpoints.CASH_SESSIONS.CLOSE}/${id}/close`,
             payload
+        );
+        return response;
+    }
+
+    async exportReport(id: string): Promise<AxiosResponse<Base64File>> {
+        const response = await apiClient.get<Base64File>(
+            endpoints.CASH_SESSIONS.REPORT_EXCEL(id)
         );
         return response;
     }

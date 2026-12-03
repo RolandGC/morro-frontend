@@ -170,6 +170,7 @@ export const endpoints = {
         OPEN: `${baseUrl}/cash-sessions`,
         GET_BY_ID: `${baseUrl}/cash-sessions`,
         CLOSE: `${baseUrl}/cash-sessions`,
+        REPORT_EXCEL: (id: string) => `${baseUrl}/cash-sessions/${id}/report/excel`,
     },
     DAILY_CLOSINGS: {
         GET_ALL: `${baseUrl}/daily-closings`,

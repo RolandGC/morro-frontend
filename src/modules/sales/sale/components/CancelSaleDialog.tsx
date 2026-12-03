@@ -269,7 +269,7 @@ export default function CancelSaleDialog({
 
                 {cashRefundRequired && (
                   <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                    Hay pagos en efectivo. Para completar la devolución debe
+                    Hay pagos por devolver. Para completar la devolución debe
                     existir una caja abierta del usuario actual.
                   </div>
                 )}

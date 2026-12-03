@@ -40,6 +40,7 @@ export default function CashboxPage() {
     const requestClose = useCashSessionStore((state) => state.requestClose);
 
     const canClose = can(CASH_SESSION_PERMISSIONS.close);
+    const canExport = can(CASH_SESSION_PERMISSIONS.export);
     const hasOpenSession = session?.status === cash_session_status.open;
 
     const handleFilter = useCallback(
@@ -123,9 +124,10 @@ export default function CashboxPage() {
                 onView: handleView,
                 onClose: handleClose,
                 canClose,
+                canExport,
                 currentUserId,
             }),
-        [handleView, handleClose, canClose, currentUserId]
+        [handleView, handleClose, canClose, canExport, currentUserId]
     );
 
     return (
