@@ -176,9 +176,9 @@ export default function SaleDetailModal({
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 <DetailField label="Cliente" value={sale.customers?.full_name} />
                 <DetailField label="Documento" value={[sale.customers?.doc_type, sale.customers?.doc_number].filter(Boolean).join(" ")} />
-                <DetailField label="Teléfono" value={sale.customers?.phone} />
+                {/* <DetailField label="Teléfono" value={sale.customers?.phone} />
                 <DetailField label="Correo" value={sale.customers?.email} />
-                <DetailField label="Dirección" value={sale.customers?.address} />
+                <DetailField label="Dirección" value={sale.customers?.address} /> */}
                 <DetailField label="Vendedor" value={sale.users?.name ?? sale.users?.email} />
               </dl>
             </section>
