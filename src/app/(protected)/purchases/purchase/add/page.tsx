@@ -44,7 +44,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
         barcode: "",
         is_active: true,
         page: 1,
-        limit: 6,
+        limit: 50,
     });
 
     const router = useRouter();
