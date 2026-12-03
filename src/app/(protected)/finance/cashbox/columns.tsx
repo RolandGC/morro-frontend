@@ -155,7 +155,7 @@ export const getColumns = ({
                     >
                         <Eye className="size-4" />
                     </Button>
-                    {true && (
+                    {canExport && (
                         <ExportReportButton sessionId={session.id} />
                     )}
                     {isOpen && canClose && isOwnSession && (
