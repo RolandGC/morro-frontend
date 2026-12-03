@@ -188,3 +188,59 @@ export function getCashSessionAccountSummary(
                 : row.declared_amount - (row.opening_amount + row.collected_amount),
     }));
 }
+/** Cuentas de efectivo involucradas en la sesión. */
+export function getCashSessionCashAccountIds(
+    session: Cashbox | null | undefined,
+): Set<string> {
+    const ids = new Set<string>();
+    if (!session) return ids;
+
+    for (const detail of session.cash_session_details ?? []) {
+        if (
+            detail.payment_account_id &&
+            detail.payment_accounts?.type === "cash"
+        ) {
+            ids.add(detail.payment_account_id);
+        }
+    }
+
+    for (const payment of session.sale_payments ?? []) {
+        if (
+            payment.payment_account_id &&
+            payment.payment_accounts?.type === "cash"
+        ) {
+            ids.add(payment.payment_account_id);
+        }
+    }
+
+    for (const payment of session.receivable_payments ?? []) {
+        if (
+            payment.payment_account_id &&
+            payment.payment_accounts?.type === "cash"
+        ) {
+            ids.add(payment.payment_account_id);
+        }
+    }
+
+    for (const refund of session.sale_refunds ?? []) {
+        if (
+            refund.payment_account_id &&
+            refund.payment_accounts?.type === "cash"
+        ) {
+            ids.add(refund.payment_account_id);
+        }
+    }
+
+    return ids;
+}
+
+/** Resumen de conciliación solo para cuentas de efectivo. */
+export function getCashSessionCashAccountSummary(
+    session: Cashbox | null | undefined,
+    activeAccounts: Account[] = [],
+): CashSessionAccountSummary[] {
+    const cashIds = getCashSessionCashAccountIds(session);
+    return getCashSessionAccountSummary(session, activeAccounts).filter(
+        (row) => cashIds.has(row.payment_account_id),
+    );
+}

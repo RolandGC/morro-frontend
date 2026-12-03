@@ -74,12 +74,21 @@ export function CashSessionCloseModal() {
             ? sessionDetail
             : session;
     const rows = getCashSessionAccountSummary(source, accounts);
+    const closeRows = rows.filter((row) => {
+        const isCashAccount = accounts.some(
+            (account) => account.id === row.payment_account_id
+        );
+        const hasOpeningDetail = source?.cash_session_details?.some(
+            (detail) => detail.payment_account_id === row.payment_account_id
+        );
+        return isCashAccount || Boolean(hasOpeningDetail);
+    });
 
     useEffect(() => {
         if (!closeModalOpen || !source) return;
 
         reset({
-            details: rows.map((row) => ({
+            details: closeRows.map((row) => ({
                 payment_account_id: row.payment_account_id,
                 declared_amount: row.declared_amount ?? 0,
             })),
@@ -158,7 +167,7 @@ export function CashSessionCloseModal() {
                             </div>
                         )}
 
-                        {rows.length === 0 && (
+                        {closeRows.length === 0 && (
                             <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700">
                                 No hay cuentas de pago disponibles para declarar el
                                 cierre.
@@ -188,7 +197,7 @@ export function CashSessionCloseModal() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {rows.map((row, index) => {
+                                    {closeRows.map((row, index) => {
                                         const declared = Number(
                                             watchedDetails[index]?.declared_amount ?? 0
                                         );
@@ -314,7 +323,7 @@ export function CashSessionCloseModal() {
                                     submitting ||
                                     !canClose ||
                                     !session ||
-                                    rows.length === 0
+                                    closeRows.length === 0
                                 }
                             >
                                 {submitting

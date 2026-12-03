@@ -1,21 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Eye, LockKeyhole } from "lucide-react";
+import { Download, Eye, Loader2, LockKeyhole } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
+import { useToast } from "@/hooks/useToast";
+import { downloadBase64File } from "@/modules/reports/utils/download";
+import { cashboxService } from "@/modules/finances/cashbox/services/cashbox.service";
 import type { Cashbox } from "@/modules/finances/cashbox/types/cashbox.types";
 import {
     formatCashSessionDateTime,
-    getCashSessionAccountSummary,
+    getCashSessionCashAccountSummary,
 } from "@/modules/finances/cashbox/utils/cashSessionMovements";
 import { cash_session_status } from "@/types/types";
+import { getCashSessionErrorMessage } from "@/modules/finances/cashbox/utils/cashSessionError";
 
 interface ColumnsProps {
     onView: (session: Cashbox) => void;
     onClose: (session: Cashbox) => void;
     canClose: boolean;
+    canExport: boolean;
     currentUserId: string | null;
 }
 
@@ -23,6 +29,7 @@ export const getColumns = ({
     onView,
     onClose,
     canClose,
+    canExport,
     currentUserId,
 }: ColumnsProps): ColumnDef<Cashbox>[] => [
     {
@@ -78,7 +85,7 @@ export const getColumns = ({
         id: "Esperado",
         header: "Saldo esperado",
         cell: ({ row }) => {
-            const total = getCashSessionAccountSummary(row.original).reduce(
+            const total = getCashSessionCashAccountSummary(row.original).reduce(
                 (sum, item) => sum + item.expected_amount,
                 0
             );
@@ -89,7 +96,7 @@ export const getColumns = ({
         id: "Declarado",
         header: "Declarado",
         cell: ({ row }) => {
-            const rows = getCashSessionAccountSummary(row.original);
+            const rows = getCashSessionCashAccountSummary(row.original);
             const hasDeclared = rows.some((item) => item.declared_amount !== null);
             if (!hasDeclared) return <span className="text-muted-foreground">—</span>;
             const total = rows.reduce(
@@ -103,16 +110,17 @@ export const getColumns = ({
         id: "Diferencia",
         header: "Diferencia",
         cell: ({ row }) => {
-            const rows = getCashSessionAccountSummary(row.original);
+            const rows = getCashSessionCashAccountSummary(row.original);
             const hasDeclared = rows.some((item) => item.declared_amount !== null);
             if (!hasDeclared) return <span className="text-muted-foreground">—</span>;
 
-            const total = rows.reduce(
-                (sum, item) =>
-                    sum +
-                    ((item.declared_amount ?? 0) - item.expected_amount),
-                0
-            );
+            const total = rows
+                .filter((item) => item.declared_amount !== null)
+                .reduce(
+                    (sum, item) =>
+                        sum + (item.declared_amount! - item.expected_amount),
+                    0
+                );
 
             return (
                 <span
@@ -147,6 +155,9 @@ export const getColumns = ({
                     >
                         <Eye className="size-4" />
                     </Button>
+                    {true && (
+                        <ExportReportButton sessionId={session.id} />
+                    )}
                     {isOpen && canClose && isOwnSession && (
                         <Button
                             variant="ghost"
@@ -172,3 +183,44 @@ export const getColumns = ({
         },
     },
 ];
+
+function ExportReportButton({ sessionId }: { sessionId: string }) {
+    const [loading, setLoading] = useState(false);
+    const { notify } = useToast();
+
+    const handleExport = async () => {
+        setLoading(true);
+        try {
+            const response = await cashboxService.exportReport(sessionId);
+            downloadBase64File(response.data);
+            notify("Reporte de caja generado correctamente", "success", 3000);
+        } catch (error) {
+            notify(
+                getCashSessionErrorMessage(
+                    error,
+                    "No se pudo generar el reporte de caja"
+                ),
+                "error",
+                5000
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <Button
+            variant="ghost"
+            size="icon"
+            title="Exportar reporte"
+            onClick={() => void handleExport()}
+            disabled={loading}
+        >
+            {loading ? (
+                <Loader2 className="size-4 animate-spin" />
+            ) : (
+                <Download className="size-4" />
+            )}
+        </Button>
+    );
+}
