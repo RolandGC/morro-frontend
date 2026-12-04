@@ -700,7 +700,7 @@ export default function SaleAddPage() {
                 <SectionCard
                     icon={Package}
                     title="Catálogo"
-                    description="Escanea un código de barras o busca por nombre o marca"
+                    description="Escanea un código de barras o busca por nombre, marca o modelo"
                     badge={
                         productResults.length > 0 ? (
                             <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">

@@ -596,7 +596,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                                     />
                                     <InputSearch
                                         label="Producto"
-                                        placeholder="Buscar producto por nombre o marca..."
+                                        placeholder="Buscar producto por nombre, marca o modelo..."
                                         value={
                                             editingIndex !== null
                                                 ? searchProduct[editingIndex] ?? ""

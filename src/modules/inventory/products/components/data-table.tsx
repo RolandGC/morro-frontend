@@ -81,7 +81,7 @@ export function DataTable<TData, TValue>({
         <div>
             <div className="flex items-center py-4">
                 <Input
-                    placeholder="Filtrar por nombre o marca..."
+                    placeholder="Filtrar por nombre, marca o modelo..."
                     value={productFilter.name}
                     onChange={(event) => handleProductFilter("name", event.target.value)}
                     className="max-w-sm"
