@@ -36,9 +36,9 @@ interface ColumnsProps {
 export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Sale>[] => [
   {
     accessorFn: (row) =>
-      row.issued_documents?.[0]?.series +
+      row?.issued_documents?.filter(doc => doc?.document_type === "order_note")?.[0]?.series +
       "-" +
-      row.issued_documents?.[0]?.number,
+        row?.issued_documents?.filter(doc => doc?.document_type === "order_note")?.[0]?.number,
     id: "Serie",
     header: "Serie",
   },
