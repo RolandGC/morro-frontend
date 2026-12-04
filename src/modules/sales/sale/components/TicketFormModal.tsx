@@ -203,6 +203,9 @@ export default function TicketFormModal({
     const issuedBoletas: IssuedDocument[] = (
         sale?.issued_documents ?? []
     ).filter((document) => document.document_type?.startsWith("boleta"));
+    const orderNote = sale?.issued_documents?.find(
+        (document) => document.document_type === "order_note"
+    );
 
     const availableItems = items.filter((item) => !item.issuedDocument);
 
@@ -317,6 +320,13 @@ export default function TicketFormModal({
                     <DialogTitle className="text-2xl font-bold">
                         {view === "issued" ? "Boleta emitida" : "Emitir boleta"}
                     </DialogTitle>
+                    {orderNote && (
+                        <p className="text-sm text-muted-foreground">
+                            Nota de pedido: <span className="font-semibold text-foreground">
+                                {orderNote.series}-{orderNote.number}
+                            </span>
+                        </p>
+                    )}
                 </DialogHeader>
 
                 {loadingSale ? (
