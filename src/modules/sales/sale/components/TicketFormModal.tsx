@@ -108,6 +108,7 @@ export default function TicketFormModal({
                 id: item.id ?? item.product_id ?? String(index),
                 label: [
                     item.products?.name ?? item.product_name,
+                    item.products?.brands?.name,
                     item.products?.model,
                     item.product_units?.name,
                 ]
