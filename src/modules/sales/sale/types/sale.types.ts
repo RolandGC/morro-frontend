@@ -94,6 +94,7 @@ export interface SaleItem {
     name: string;
     model: string;
     brand_id?: string;
+    is_active?: boolean | null;
     brands?: { name: string } | null;
   } | null;
   product_units?: {

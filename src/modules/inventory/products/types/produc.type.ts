@@ -34,6 +34,34 @@ export interface ProductUnit {
     created_at: string,
 };
 
+export interface ProductDeletionResult {
+    id: string;
+    name: string | null;
+    deletion_type: "physical" | "logical";
+    message: string;
+    reasons: string[];
+    related: {
+        product_units: number;
+        price_list_items: number;
+        warehouse_stock_rows: number;
+        stock_total: number;
+        sale_items: number;
+        purchase_items: number;
+        purchase_return_items: number;
+        kardex: number;
+        lots: number;
+        stock_movement_items: number;
+        stock_adjustment_items: number;
+        stock_comparison_items: number;
+    };
+    deleted: {
+        products: number;
+        product_units: number;
+        price_list_items: number;
+        warehouse_stock_rows: number;
+    };
+}
+
 export interface ProductQueryParams {
     page?: number | undefined; // default: 1
     limit?: number | undefined; // default: 20
