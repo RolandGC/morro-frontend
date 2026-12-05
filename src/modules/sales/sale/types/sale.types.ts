@@ -35,6 +35,7 @@ export interface Sale {
   notaPedidoBase64: string;
   users: User;
   issued_documents: IssuedDocument[];
+  sale_items?: SaleItem[];
 }
 
 /* export interface IssuedDocument {
@@ -70,10 +71,13 @@ export interface IssuedDocument {
     dateLabel?: string;
     customerName?: string;
   } | null;
+  issued_document_items?: Array<{
+    sale_item_id: string;
+  }>;
 }
 
 export interface SaleItem {
-  id?: string;
+  id: string;
   product_id: string;
   product_unit_id: string;
   quantity: number | string;

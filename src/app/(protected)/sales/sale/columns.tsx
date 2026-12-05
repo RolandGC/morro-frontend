@@ -33,6 +33,38 @@ interface ColumnsProps {
   fetchData: () => Promise<void>;
 }
 
+type ReceiptEmissionStatus = "issued" | "pending" | "partial";
+
+function getReceiptEmissionStatus(sale: Sale): ReceiptEmissionStatus | null {
+  const items = sale.sale_items ?? [];
+  if (!items.length || items.some((item) => !item.id)) return null;
+
+  const issuedSaleItemIds = new Set(
+    (sale.issued_documents ?? [])
+      .filter((document) => document.document_type.startsWith("boleta"))
+      .flatMap((document) =>
+        document.issued_document_items?.map((link) => link.sale_item_id) ?? []
+      )
+  );
+  const issuedCount = items.filter((item) => issuedSaleItemIds.has(item.id)).length;
+
+  if (issuedCount === 0) return "pending";
+  if (issuedCount === items.length) return "issued";
+  return "partial";
+}
+
+const receiptEmissionStatusLabels: Record<ReceiptEmissionStatus, string> = {
+  issued: "Emitido",
+  pending: "Pendiente de emisión",
+  partial: "Emisión parcial",
+};
+
+const receiptEmissionStatusStyles: Record<ReceiptEmissionStatus, string> = {
+  issued: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
+  partial: "bg-sky-50 text-sky-700 ring-sky-600/20",
+};
+
 export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Sale>[] => [
   {
     accessorFn: (row) =>
@@ -56,6 +88,27 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Sale>[] => [
     accessorFn: (row) => translateSaleStatus(row.status),
     id: "Estado",
     header: "Estado",
+  },
+  {
+    accessorFn: (row) => {
+      const status = getReceiptEmissionStatus(row);
+      return status ? receiptEmissionStatusLabels[status] : "No disponible";
+    },
+    id: "Estado de emisión de boletas",
+    header: "Estado de E. de boletas",
+    cell: ({ row }) => {
+      const status = getReceiptEmissionStatus(row.original);
+
+      return status ? (
+        <span
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${receiptEmissionStatusStyles[status]}`}
+        >
+          {receiptEmissionStatusLabels[status]}
+        </span>
+      ) : (
+        <span className="text-xs text-muted-foreground">No disponible</span>
+      );
+    },
   },
   {
     id: "Opciones",
