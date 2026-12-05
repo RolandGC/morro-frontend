@@ -1,5 +1,9 @@
 import apiClient from "@/hooks/useAxios";
-import { Product, ProductQueryParams} from "../types/produc.type";
+import {
+    Product,
+    ProductDeletionResult,
+    ProductQueryParams,
+} from "../types/produc.type";
 import { endpoints } from "@/config/endPoints";
 import { ProductForm, productSchema } from "../validators/productSchema";
 import { AxiosResponse } from "axios";
@@ -23,7 +27,7 @@ class ProductService {
         return response;
     }
 
-    async delete(id: string) {
+    async delete(id: string): Promise<AxiosResponse<ProductDeletionResult>> {
         const response = await apiClient.delete(`${endpoints.PRODUCTS.DELETE}/${id}`);
         return response;
     }

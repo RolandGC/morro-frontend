@@ -78,7 +78,7 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Product>[] =>
             const handleDelete = async () => {
                 const result = await Swal.fire({
                     title: "¿Estás seguro?",
-                    text: `Se eliminará el prodcuto "${product.name}" de forma permanente.`,
+                    text: `El producto "${product.name}" se eliminará permanentemente si no tiene historial. Si tiene ventas, compras o stock, solo se desactivará.`,
                     icon: "warning",
                     showCancelButton: true,
                     confirmButtonText: "Sí, eliminar",
@@ -98,19 +98,22 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Product>[] =>
                     return;
                 }
                 try {
-                    await productService.delete(product?.id);
+                    const response = await productService.delete(product.id);
+                    const deletion = response.data;
 
                     await Swal.fire({
-                        title: "¡Eliminado!",
-                        text: "El producto fue eliminada correctamente.",
+                        title:
+                            deletion.deletion_type === "physical"
+                                ? "Eliminado permanentemente"
+                                : "Producto desactivado",
+                        text: deletion.message,
                         icon: "success",
                         confirmButtonText: "Aceptar"
                     });
 
-                    notify("Producto eliminado correctamente", "success", 3000);
+                    notify(deletion.message, "success", 3000);
 
                     await fetchData();
-                    notify("Producto eliminado correctamente", "success", 3000);
                     // Recargar la lista de productos
                     window.location.reload();
                 } catch (error) {

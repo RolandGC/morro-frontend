@@ -200,7 +200,16 @@ export default function SaleDetailModal({
                     <tbody>
                       {lineItems.map((item, index) => (
                         <tr key={item.id ?? `${item.product_id}-${index}`} className="border-b last:border-0">
-                          <td className="px-2 py-3 font-medium">{saleItemName(item)}</td>
+                          <td className="px-2 py-3 font-medium">
+                            <div className="flex flex-col gap-1">
+                              <span>{saleItemName(item)}</span>
+                              {item.products?.is_active === false && (
+                                <span className="w-fit rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                                  Producto desactivado
+                                </span>
+                              )}
+                            </div>
+                          </td>
                           <td className="px-2 py-3">{item.product_units?.name ?? "—"}</td>
                           <td className="px-2 py-3 text-right tabular-nums">{formatQuantity(item.quantity)}</td>
                           <td className="px-2 py-3 text-right tabular-nums">{formatAmount(item.unit_price, currency)}</td>
