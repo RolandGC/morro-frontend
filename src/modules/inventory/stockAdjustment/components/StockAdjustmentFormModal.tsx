@@ -400,7 +400,7 @@ export default function StockAdjustmentFormModal({
                 if (!value) void requestClose();
             }}
         >
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl lg:max-w-5xl">
+            <DialogContent className="min-h-[75dvh] max-h-[95dvh] overflow-y-auto sm:max-w-2xl lg:max-w-5xl">
                 <DialogHeader>
                     <DialogTitle className="font-bold text-2xl">
                         Nuevo ajuste de stock
