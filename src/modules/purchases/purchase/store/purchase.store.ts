@@ -92,12 +92,19 @@ export const usePurchaseStore = create<PurchaseStore>((set) => ({
       },
     })),
 
-  addItem: (item) =>
+  
+addItem: (item) =>
     set((state) => ({
-      purchase: {
-        ...state.purchase,
-        items: [...state.purchase.items, item],
-      },
+        purchase: {
+            ...state.purchase,
+      items: [
+        ...state.purchase.items,
+        {
+          ...item,
+          expiry_date: item.expiry_date ?? undefined,
+        },
+      ],
+        },
     })),
 
   updateItem: (index, item) =>
@@ -105,24 +112,38 @@ export const usePurchaseStore = create<PurchaseStore>((set) => ({
       purchase: {
         ...state.purchase,
         items: state.purchase.items.map((current, i) =>
-          i === index ? { ...current, ...item } : current
+          i === index
+            ? {
+                ...current,
+                ...item,
+                expiry_date:
+                  item.expiry_date === null
+                    ? undefined
+                    : item.expiry_date ?? current.expiry_date,
+              }
+            : current
         ),
       },
     })),
 
-  removeItem: (index) =>
+removeItem: (index) =>
     set((state) => ({
-      purchase: {
-        ...state.purchase,
-        items: state.purchase.items.filter((_, i) => i !== index),
-      },
+        purchase: {
+            ...state.purchase,
+            items: state.purchase.items.filter(
+                (_, i) => i !== index
+            ),
+        },
     })),
 
-  setItems: (items) =>
+setItems: (items) =>
     set((state) => ({
-      purchase: {
-        ...state.purchase,
-        items,
-      },
+        purchase: {
+            ...state.purchase,
+      items: items.map((item) => ({
+        ...item,
+        expiry_date: item.expiry_date ?? undefined,
+      })),
+        },
     })),
 }));
