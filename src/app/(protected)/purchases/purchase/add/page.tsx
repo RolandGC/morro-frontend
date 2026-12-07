@@ -564,7 +564,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                 </div>
 
                 <Dialog open={openProduct} onOpenChange={setOpenProduct}>
-                    <DialogContent className="lg:max-w-2xl max-h-[90vh] overflow-y-auto sm:max-w-sm">
+                    <DialogContent className="lg:max-w-4xl max-h-[90vh] overflow-y-auto sm:max-w-sm">
                         <DialogHeader>
                             <DialogTitle>Detalle Producto</DialogTitle>
                         </DialogHeader>

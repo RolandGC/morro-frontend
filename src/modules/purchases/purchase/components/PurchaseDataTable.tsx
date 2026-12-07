@@ -20,9 +20,10 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table"
-import { useEffect } from "react"
-import { PurchaseQueryParams } from "../types/purchase.types"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table"
+import { useEffect, useState } from "react"
+import { Purchase, PurchaseQueryParams } from "../types/purchase.types"
+import PurchaseDetailModal from "./PurchaseDetailModal"
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[]
@@ -48,7 +49,7 @@ export function PurchaseDataTable<TData, TValue>({
     )
     const [columnVisibility, setColumnVisibility] =
         React.useState<VisibilityState>({})
-    
+
     const [rowSelection, setRowSelection] = React.useState({})
     const table = useReactTable({
         data,
@@ -68,7 +69,8 @@ export function PurchaseDataTable<TData, TValue>({
             rowSelection,
         },
     })
-    
+    const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null);
+
     return (
         <div>
             <div className="flex items-center py-4">
@@ -133,6 +135,22 @@ export function PurchaseDataTable<TData, TValue>({
                                 <TableRow
                                     key={row.id}
                                     data-state={row.getIsSelected() && "selected"}
+                                    tabIndex={0}
+                                    aria-label="Abrir detalle de Compra"
+                                    className="cursor-pointer"
+                                    onClick={(event) => {
+                                        const target = event.target as HTMLElement;
+                                        if (target.closest("button, a, input, select, textarea, [role='menuitem'], [data-row-click-ignore]")) return;
+                                        setSelectedPurchaseId((row.original as Purchase).id);
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.target !== event.currentTarget) return;
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault();
+                                            setSelectedPurchaseId((row.original as Purchase).id);
+                                        }
+                                    }}
+
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>
@@ -151,6 +169,12 @@ export function PurchaseDataTable<TData, TValue>({
                     </TableBody>
                 </Table>
             </div>
+            <PurchaseDetailModal
+                purchaseId={selectedPurchaseId}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setSelectedPurchaseId(null)
+                }}
+            />
             <div className="flex items-center justify-end space-x-2 py-4">
                 <Button
                     variant="outline"

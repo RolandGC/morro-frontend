@@ -16,6 +16,10 @@ class PurchaseService {
         const response = await apiClient.post(endpoints.PURCHASES.CREATE, purchase);
         return response;
     }
+    async getById(id: string): Promise<AxiosResponse<Purchase>> {
+        const response = await apiClient.get(`${endpoints.PURCHASES.GET_BY_ID}/${id}`);
+        return response;
+    }
     async update(id: string, purchase: PurchaseForm): Promise<AxiosResponse<Purchase>> {
         const response = await apiClient.patch(`${endpoints.PURCHASES.UPDATE}/${id}`, purchase);
         return response;

@@ -5,6 +5,9 @@ export interface Supplier{
     phone: string;
     email: string;
     company_id: string;
+    is_active?: boolean;
+    created_at: string;
+    updated_at: string;
 }
 
 
