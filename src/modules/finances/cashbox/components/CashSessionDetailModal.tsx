@@ -39,6 +39,26 @@ export function CashSessionDetailModal({
     const rows = getCashSessionAccountSummary(session);
     const movements = getCashSessionMovements(session);
 
+    const totals = rows.reduce(
+        (acc, row) => ({
+            opening_amount: acc.opening_amount + row.opening_amount,
+            collected_amount: acc.collected_amount + row.collected_amount,
+            expected_amount: acc.expected_amount + row.expected_amount,
+            declared_amount:
+                acc.declared_amount +
+                (row.declared_amount ?? 0),
+            difference:
+                acc.difference + (row.difference ?? 0),
+        }),
+        {
+            opening_amount: 0,
+            collected_amount: 0,
+            expected_amount: 0,
+            declared_amount: 0,
+            difference: 0,
+        }
+    );
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
@@ -159,6 +179,40 @@ export function CashSessionDetailModal({
                                             </TableRow>
                                         ))
                                     )}
+                                        <TableRow className="border-t-2 bg-muted/40 font-bold">
+                                            <TableCell>TOTAL</TableCell>
+
+                                            <TableCell className="text-right">
+                                                {formatCurrency(totals.opening_amount)}
+                                            </TableCell>
+
+                                            <TableCell className="text-right">
+                                                {formatCurrency(totals.collected_amount)}
+                                            </TableCell>
+
+                                            <TableCell className="text-right">
+                                                {formatCurrency(totals.expected_amount)}
+                                            </TableCell>
+
+                                            <TableCell className="text-right">
+                                                {rows.some((row) => row.declared_amount !== null)
+                                                    ? formatCurrency(totals.declared_amount)
+                                                    : "—"}
+                                            </TableCell>
+
+                                            <TableCell
+                                                className={`text-right ${totals.difference < 0
+                                                        ? "text-red-600"
+                                                        : totals.difference > 0
+                                                            ? "text-emerald-600"
+                                                            : ""
+                                                    }`}
+                                            >
+                                                {rows.some((row) => row.difference !== null)
+                                                    ? formatCurrency(totals.difference)
+                                                    : "—"}
+                                            </TableCell>
+                                        </TableRow>
                                 </TableBody>
                             </Table>
                         </section>
