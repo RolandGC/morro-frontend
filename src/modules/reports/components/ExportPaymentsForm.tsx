@@ -118,7 +118,7 @@ export default function ExportPaymentsForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Reporte de pagos</CardTitle>
+        <CardTitle>Reporte de pagos y devoluciones</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

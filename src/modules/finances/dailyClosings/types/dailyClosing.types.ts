@@ -12,9 +12,15 @@ export interface DailyClosingSummary {
     total_credit?: number | string;
     total_cash?: number | string;
     total_collected?: number | string;
+    total_gross_collected?: number | string;
+    total_refunded?: number | string;
     by_currency?: Record<string, { count: number; total: number | string }>;
     by_payment_method?: Record<string, { count: number; total: number | string }>;
     collections_by_payment_method?: Record<
+        string,
+        { count: number; total: number | string }
+    >;
+    refunds_by_payment_method?: Record<
         string,
         { count: number; total: number | string }
     >;
