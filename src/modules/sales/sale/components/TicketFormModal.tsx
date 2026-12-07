@@ -93,11 +93,14 @@ export default function TicketFormModal({
             sale_id: "",
             customer_id: "",
             sale_item_ids: [],
+            is_anonymous: false,
         },
     });
 
     const selectedItemIds =
         useWatch({ control, name: "sale_item_ids" }) ?? [];
+    const isAnonymous =
+        useWatch({ control, name: "is_anonymous" }) === true;
 
     const mapSaleItems = (saleData: SaleDetail): LocalSaleItem[] =>
         (saleData.sale_items ?? []).map((item: any, index: number) => {
@@ -129,16 +132,20 @@ export default function TicketFormModal({
     const initializeSale = (saleData: SaleDetail) => {
         setSale(saleData);
         setItems(mapSaleItems(saleData));
+        const saleAnonymous = saleData.is_anonymous === true;
         setChangingCustomer(false);
         setSelectedCustomer(
-            saleData.customers && saleData.customer_id
+            !saleAnonymous && saleData.customers && saleData.customer_id
                 ? { ...saleData.customers, id: saleData.customer_id }
                 : null
         );
         reset({
             sale_id: saleData.id,
-            customer_id: saleData.customer_id ?? "",
+            customer_id: saleAnonymous
+                ? ""
+                : saleData.customer_id ?? "",
             sale_item_ids: [],
+            is_anonymous: saleAnonymous,
         });
     };
 
@@ -159,7 +166,12 @@ export default function TicketFormModal({
             notify("No se pudo cargar la información de la venta", "error");
             setSale(null);
             setItems([]);
-            reset({ sale_id: "", customer_id: "", sale_item_ids: [] });
+            reset({
+                sale_id: "",
+                customer_id: "",
+                sale_item_ids: [],
+                is_anonymous: false,
+            });
         } finally {
             setLoadingSale(false);
         }
@@ -190,6 +202,7 @@ export default function TicketFormModal({
             sale_id: "",
             customer_id: "",
             sale_item_ids: [],
+            is_anonymous: false,
         });
     }, [open, reset]);
 
@@ -244,10 +257,14 @@ export default function TicketFormModal({
     const onSubmit = async (payload: TicketForm) => {
         try {
 
-            const { customer_id, ...ticketData } = payload;
+            const { customer_id, is_anonymous, ...ticketData } = payload;
             const hardcodedPayload = {
                 ...ticketData,
-                ...(customer_id ? { customer_id } : {}),
+                ...(is_anonymous
+                    ? { is_anonymous: true }
+                    : customer_id
+                      ? { customer_id, is_anonymous: false }
+                      : { is_anonymous: false }),
                 document_type: "boleta" as const,
             };
 
@@ -310,7 +327,25 @@ export default function TicketFormModal({
             shouldDirty: true,
             shouldTouch: true,
         });
+        setValue("is_anonymous", false, {
+            shouldValidate: true,
+            shouldDirty: true,
+        });
         setChangingCustomer(false);
+    };
+
+    const handleSelectAnonymous = () => {
+        setSelectedCustomer(null);
+        setChangingCustomer(false);
+        setValue("customer_id", "", {
+            shouldValidate: true,
+            shouldDirty: true,
+            shouldTouch: true,
+        });
+        setValue("is_anonymous", true, {
+            shouldValidate: true,
+            shouldDirty: true,
+        });
     };
 
     const handleCancelCustomerChange = () => setChangingCustomer(false);
@@ -544,7 +579,7 @@ export default function TicketFormModal({
                             <input type="hidden" {...register("sale_id")} />
                             <input type="hidden" {...register("customer_id")} />
 
-                            {(sale?.is_anonymous || selectedCustomer) &&
+                            {(isAnonymous || selectedCustomer) &&
                                 !changingCustomer && (
                                     <div className="rounded-xl border bg-muted/30 p-4">
                                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -553,12 +588,12 @@ export default function TicketFormModal({
                                                     Cliente
                                                 </p>
                                                 <p className="font-semibold">
-                                                    {sale?.is_anonymous
+                                                    {isAnonymous
                                                         ? "CLIENTES VARIOS"
                                                         : selectedCustomer?.full_name}
                                                 </p>
 
-                                                {sale?.is_anonymous ? (
+                                                {isAnonymous ? (
                                                     <p className="text-sm text-muted-foreground">
                                                         Consumidor final sin documento
                                                     </p>
@@ -572,7 +607,17 @@ export default function TicketFormModal({
                                                 )}
                                             </div>
 
-                                            {!sale?.is_anonymous && (
+                                            <div className="flex flex-wrap gap-2">
+                                                {!isAnonymous && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={handleSelectAnonymous}
+                                                    >
+                                                        Emitir anónimo
+                                                    </Button>
+                                                )}
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -582,12 +627,12 @@ export default function TicketFormModal({
                                                     <ArrowLeftRight className="mr-2 h-4 w-4" />
                                                     Cambiar cliente
                                                 </Button>
-                                            )}
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
-                            {!sale?.is_anonymous && changingCustomer && (
+                            {changingCustomer && (
                                 <CustomerSelector
                                     currentCustomerId={selectedCustomer?.id}
                                     onSelect={handleCustomerChange}

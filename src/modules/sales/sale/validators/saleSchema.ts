@@ -91,23 +91,6 @@ export const saleSchema = z.object({
       message: "La venta anónima solo puede ser al contado",
     });
   }
-
-  if (isAnonymous) {
-    const totalBase =
-      data.items.reduce(
-        (total, item) =>
-          total + Number(item.quantity ?? 0) * Number(item.unit_price ?? 0),
-        0
-      ) * Number(data.exchange_rate ?? 1);
-
-    if (totalBase > 700) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["is_anonymous"],
-        message: "La venta anónima solo permite hasta S/ 700",
-      });
-    }
-  }
 });
 
 export type SaleItemForm = z.infer<typeof saleItemSchema>;
@@ -167,6 +150,7 @@ const ticketSchema = z.object({
   sale_item_ids: z.array(z.string()).min(1, "Selecciona al menos un ítem"),
   send_to_sunat: z.boolean().optional(),
   document_type: z.string().optional(),
+  is_anonymous: z.boolean().optional(),
 });
 
 export type TicketForm = z.infer<typeof ticketSchema>;

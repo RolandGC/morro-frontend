@@ -1016,7 +1016,7 @@ export default function SaleAddPage() {
                         title="Cliente"
                         description={
                             isAnonymous
-                                ? "Consumidor final sin documento. Máximo S/ 700."
+                                ? "Consumidor final sin documento. El límite se valida al emitir la boleta."
                                 : "Requerido para registrar la venta"
                         }
                         bodyClassName="gap-2"
@@ -1060,7 +1060,7 @@ export default function SaleAddPage() {
                                                 Venta anónima
                                             </span>
                                             <span className="mt-0.5 block text-xs text-muted-foreground">
-                                                No se solicitará documento al cliente. Máximo S/ 700.
+                                                No se solicitará documento al cliente. El límite se valida al emitir la boleta.
                                             </span>
                                         </span>
                                     </label>
