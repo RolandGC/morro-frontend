@@ -53,7 +53,9 @@ export const saleSchema = z.object({
 
   warehouse_id: z.uuid("Debe seleccionar un almacén").optional().or(z.literal("")),
 
-  customer_id: z.uuid("Debe seleccionar un cliente"),
+  customer_id: z.union([z.uuid("Debe seleccionar un cliente"), z.literal("")]).optional(),
+
+  is_anonymous: z.boolean(),
 
   price_list_id: z.string().optional(),
 
@@ -71,6 +73,41 @@ export const saleSchema = z.object({
     .array(saleItemSchema)
     .min(1, "Debe agregar al menos un producto"),
   payments: z.array(salePaymentSchema).optional(),
+}).superRefine((data, ctx) => {
+  const isAnonymous = data.is_anonymous === true;
+
+  if (!isAnonymous && !data.customer_id) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["customer_id"],
+      message: "Debe seleccionar un cliente",
+    });
+  }
+
+  if (isAnonymous && data.sale_type !== sale_type.cash) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["is_anonymous"],
+      message: "La venta anónima solo puede ser al contado",
+    });
+  }
+
+  if (isAnonymous) {
+    const totalBase =
+      data.items.reduce(
+        (total, item) =>
+          total + Number(item.quantity ?? 0) * Number(item.unit_price ?? 0),
+        0
+      ) * Number(data.exchange_rate ?? 1);
+
+    if (totalBase > 700) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["is_anonymous"],
+        message: "La venta anónima solo permite hasta S/ 700",
+      });
+    }
+  }
 });
 
 export type SaleItemForm = z.infer<typeof saleItemSchema>;
@@ -83,6 +120,7 @@ export function createEmptySaleForm(): SaleForm {
     company_id: "",
     warehouse_id: "",
     customer_id: "",
+    is_anonymous: false,
     price_list_id: undefined,
     currency_id: "",
     exchange_rate: 1,
@@ -105,6 +143,7 @@ export function normalizeSaleForm(draft: SaleForm | null | undefined): SaleForm 
   return {
     ...createEmptySaleForm(),
     ...draft,
+    is_anonymous: draft.is_anonymous === true,
     exchange_rate: toNumber(draft.exchange_rate, 1),
     items: (draft.items ?? []).map((item) => ({
       ...item,
@@ -124,7 +163,7 @@ export function normalizeSaleForm(draft: SaleForm | null | undefined): SaleForm 
 
 const ticketSchema = z.object({
   sale_id: z.string(),
-  customer_id: z.string(),
+  customer_id: z.string().optional(),
   sale_item_ids: z.array(z.string()).min(1, "Selecciona al menos un ítem"),
   send_to_sunat: z.boolean().optional(),
   document_type: z.string().optional(),
