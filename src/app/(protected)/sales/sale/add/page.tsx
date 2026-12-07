@@ -40,6 +40,7 @@ export default function SaleAddPage() {
     });
 
     const items = watch("items") ?? [];
+    const isAnonymous = watch("is_anonymous") === true;
     const itemsError =
         errors.items?.message ??
         errors.items?.root?.message;
@@ -668,7 +669,7 @@ export default function SaleAddPage() {
         setIsSubmitting(true);
 
         try {
-            const valid = await trigger?.(["items", "customer_id"]);
+            const valid = await trigger?.(["items", "customer_id", "is_anonymous"]);
 
             if (valid) {
                 router.push("/sales/sale/add/payments");
@@ -1013,20 +1014,65 @@ export default function SaleAddPage() {
                     <SectionCard
                         icon={UserRound}
                         title="Cliente"
-                        description="Requerido para registrar la venta"
+                        description={
+                            isAnonymous
+                                ? "Consumidor final sin documento. Máximo S/ 700."
+                                : "Requerido para registrar la venta"
+                        }
                         bodyClassName="gap-2"
                         actions={
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openCreate()}
-                            >
-                                <Plus className="size-3.5" />
-                                Nuevo
-                            </Button>
+                            isAnonymous ? undefined : (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openCreate()}
+                                >
+                                    <Plus className="size-3.5" />
+                                    Nuevo
+                                </Button>
+                            )
                         }
                     >
+                        <Controller
+                            name="is_anonymous"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <div className="space-y-1">
+                                    <label className="flex cursor-pointer items-start gap-2 rounded-lg border bg-muted/20 p-3 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={field.value === true}
+                                            onChange={(event) => {
+                                                field.onChange(event.target.checked);
+                                                if (event.target.checked) {
+                                                    setValue("customer_id", "", {
+                                                        shouldValidate: true,
+                                                        shouldDirty: true,
+                                                    });
+                                                    setCustomerPickerOpen(false);
+                                                }
+                                            }}
+                                            className="mt-0.5 size-4 rounded border-input"
+                                        />
+                                        <span>
+                                            <span className="font-medium">
+                                                Venta anónima
+                                            </span>
+                                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                                                No se solicitará documento al cliente. Máximo S/ 700.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    {fieldState.error && (
+                                        <p className="text-xs font-medium text-destructive">
+                                            {fieldState.error.message}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        />
+                        {!isAnonymous && (
                         <Controller
                             name="customer_id"
                             control={control}
@@ -1141,6 +1187,7 @@ export default function SaleAddPage() {
                                 );
                             }}
                         />
+                        )}
                         <CustomerFormModal
                             fetchData={fetchCustomers}
                             onSuccess={(customer) => {

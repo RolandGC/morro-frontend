@@ -174,7 +174,14 @@ export default function SaleDetailModal({
                 <UserRound className="size-4 text-muted-foreground" /> Cliente y responsable
               </h3>
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <DetailField label="Cliente" value={sale.customers?.full_name} />
+                <DetailField
+                  label="Cliente"
+                  value={
+                    sale.is_anonymous
+                      ? "CLIENTES VARIOS"
+                      : sale.customers?.full_name
+                  }
+                />
                 <DetailField label="Documento" value={[sale.customers?.doc_type, sale.customers?.doc_number].filter(Boolean).join(" ")} />
                 {/* <DetailField label="Teléfono" value={sale.customers?.phone} />
                 <DetailField label="Correo" value={sale.customers?.email} />

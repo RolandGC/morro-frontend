@@ -75,7 +75,9 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Sale>[] => [
     header: "Serie",
   },
   {
-    accessorFn: (row) => row.customers.full_name,
+    accessorFn: (row) =>
+      row.customers?.full_name ??
+      (row.is_anonymous ? "CLIENTES VARIOS" : "Sin cliente"),
     id: "Cliente",
     header: "Cliente",
   },

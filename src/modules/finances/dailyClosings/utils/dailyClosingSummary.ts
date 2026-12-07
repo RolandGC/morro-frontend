@@ -93,3 +93,10 @@ export function getDailyClosingCurrencies(
 ): DailyClosingSummaryRow[] {
     return rowsFromBucket(summary?.by_currency);
 }
+
+/** Devoluciones agrupadas por cuenta/método. */
+export function getDailyClosingRefundsByMethod(
+    summary: DailyClosingSummary | null | undefined
+): DailyClosingSummaryRow[] {
+    return rowsFromBucket(summary?.refunds_by_payment_method);
+}

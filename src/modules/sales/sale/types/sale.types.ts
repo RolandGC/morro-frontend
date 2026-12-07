@@ -10,7 +10,8 @@ export interface Sale {
   company_id: string;
   warehouse_id: string;
   user_id: string;
-  customer_id: string;
+  customer_id: string | null;
+  is_anonymous?: boolean;
   price_list_id: string | null;
   currency_id: string;
   exchange_rate: string;
@@ -29,7 +30,7 @@ export interface Sale {
   created_at: string;
   updated_at: string;
 
-  customers: Customer;
+  customers?: Customer | null;
   companies: Company;
   warehouses: Warehouse;
   notaPedidoBase64: string;
@@ -224,7 +225,8 @@ export interface SaleDetail {
   company_id: string;
   warehouse_id: string;
   user_id: string;
-  customer_id: string;
+  customer_id: string | null;
+  is_anonymous?: boolean;
   price_list_id: string | null;
   currency_id: string;
   exchange_rate: string;
@@ -243,7 +245,7 @@ export interface SaleDetail {
   discount_amount?: number | string | null;
   sale_payments?: SalePayment[];
 
-  customers: Customer;
+  customers?: Customer | null;
   companies: Company;
   warehouses: Warehouse;
   users: User;

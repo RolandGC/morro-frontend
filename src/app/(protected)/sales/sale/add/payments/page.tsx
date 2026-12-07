@@ -48,13 +48,25 @@ export default function PagoStep() {
     const [data, setData] = useState<Account[]>([]);
     const items = watch("items") ?? [];
     const payments = watch("payments") ?? [];
+    const isAnonymous = watch("is_anonymous") === true;
 
     const { markThanks } = useCustomerDisplayPublisher();
 
-    const saleTypes = [
-        { id: sale_type.cash, name: "Al contado" },
-        { id: sale_type.credit, name: "Crédito" },
-    ];
+    const saleTypes = isAnonymous
+        ? [{ id: sale_type.cash, name: "Al contado" }]
+        : [
+              { id: sale_type.cash, name: "Al contado" },
+              { id: sale_type.credit, name: "Crédito" },
+          ];
+
+    useEffect(() => {
+        if (isAnonymous && watch("sale_type") === sale_type.credit) {
+            setValue("sale_type", sale_type.cash, {
+                shouldValidate: true,
+                shouldDirty: true,
+            });
+        }
+    }, [isAnonymous, setValue, watch]);
 
     const { fields, append, remove } = useFieldArray({
         control,
@@ -151,8 +163,10 @@ export default function PagoStep() {
         const parsedCompany: Company = JSON.parse(storedCompany);
 
         try {
+            const { customer_id, ...saleData } = data;
             const response = await saleService.create({
-                ...data,
+                ...saleData,
+                ...(customer_id ? { customer_id } : {}),
                 company_id: parsedCompany.id,
                 warehouse_id: parsedCompany.warehouse?.id,
                 // Vincula los pagos con la caja abierta para que aparezcan como

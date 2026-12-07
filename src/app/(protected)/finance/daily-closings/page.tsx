@@ -32,6 +32,7 @@ import { formatCurrency } from "@/lib/format";
 import {
     getDailyClosingCollectionsByMethod,
     getDailyClosingCurrencies,
+    getDailyClosingRefundsByMethod,
     getDailyClosingSalesByMethod,
     type DailyClosingSummaryRow,
 } from "@/modules/finances/dailyClosings/utils/dailyClosingSummary";
@@ -243,6 +244,10 @@ export default function DailyClosingsPage() {
         () => getDailyClosingCollectionsByMethod(selectedSummary),
         [selectedSummary]
     );
+    const refundsByMethod = useMemo(
+        () => getDailyClosingRefundsByMethod(selectedSummary),
+        [selectedSummary]
+    );
     const currencies = useMemo(
         () => getDailyClosingCurrencies(selectedSummary),
         [selectedSummary]
@@ -381,7 +386,8 @@ export default function DailyClosingsPage() {
                                     <TableHead>Empresa</TableHead>
                                     <TableHead className="text-right">Ventas</TableHead>
                                     <TableHead className="text-right">Crédito</TableHead>
-                                    <TableHead className="text-right">Cobrado</TableHead>
+                                    <TableHead className="text-right">Cobrado neto</TableHead>
+                                    <TableHead className="text-right">Devuelto</TableHead>
                                     <TableHead>Estado</TableHead>
                                     <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
@@ -389,7 +395,7 @@ export default function DailyClosingsPage() {
                             <TableBody>
                                 {rows.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                        <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                                             No hay cierres para los filtros seleccionados.
                                         </TableCell>
                                     </TableRow>
@@ -408,6 +414,9 @@ export default function DailyClosingsPage() {
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 {formatCurrency(row.total_collected)}
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                {formatCurrency(row.summary_json?.total_refunded)}
                                             </TableCell>
                                             <TableCell>
                                                 <span
@@ -502,7 +511,7 @@ export default function DailyClosingsPage() {
                         )}
                     </div>
 
-                    <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-lg border bg-muted/20 p-3">
                             <p className="text-xs text-muted-foreground">Total ventas</p>
                             <p className="text-lg font-semibold">
@@ -516,9 +525,21 @@ export default function DailyClosingsPage() {
                             </p>
                         </div>
                         <div className="rounded-lg border bg-muted/20 p-3">
-                            <p className="text-xs text-muted-foreground">Total cobrado</p>
+                            <p className="text-xs text-muted-foreground">Cobrado neto</p>
                             <p className="text-lg font-semibold">
                                 {formatCurrency(selected.total_collected)}
+                            </p>
+                        </div>
+                        <div className="rounded-lg border bg-muted/20 p-3">
+                            <p className="text-xs text-muted-foreground">Cobrado bruto</p>
+                            <p className="text-lg font-semibold">
+                                {formatCurrency(selectedSummary?.total_gross_collected)}
+                            </p>
+                        </div>
+                        <div className="rounded-lg border bg-muted/20 p-3">
+                            <p className="text-xs text-muted-foreground">Total devuelto</p>
+                            <p className="text-lg font-semibold">
+                                {formatCurrency(selectedSummary?.total_refunded)}
                             </p>
                         </div>
                         <div className="rounded-lg border bg-muted/20 p-3">
@@ -537,6 +558,7 @@ export default function DailyClosingsPage() {
 
                     {salesByMethod.length === 0 &&
                     collectionsByMethod.length === 0 &&
+                    refundsByMethod.length === 0 &&
                     currencies.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             No hay resumen de pagos registrado.
@@ -544,7 +566,7 @@ export default function DailyClosingsPage() {
                     ) : (
                         <>
                             <SummaryTable
-                                title="Ventas por método de pago"
+                                title="Pagos de ventas por método"
                                 rows={salesByMethod}
                                 emptyMessage="No hay ventas con método de pago registrado."
                             />
@@ -552,6 +574,11 @@ export default function DailyClosingsPage() {
                                 title="Cobranzas por cuenta/método"
                                 rows={collectionsByMethod}
                                 emptyMessage="No hay cobranzas registradas."
+                            />
+                            <SummaryTable
+                                title="Devoluciones por cuenta/método"
+                                rows={refundsByMethod}
+                                emptyMessage="No hay devoluciones registradas."
                             />
                             <SummaryTable
                                 title="Ventas por moneda"

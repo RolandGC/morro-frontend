@@ -131,13 +131,13 @@ export default function TicketFormModal({
         setItems(mapSaleItems(saleData));
         setChangingCustomer(false);
         setSelectedCustomer(
-            saleData.customers
+            saleData.customers && saleData.customer_id
                 ? { ...saleData.customers, id: saleData.customer_id }
                 : null
         );
         reset({
             sale_id: saleData.id,
-            customer_id: saleData.customer_id,
+            customer_id: saleData.customer_id ?? "",
             sale_item_ids: [],
         });
     };
@@ -244,8 +244,10 @@ export default function TicketFormModal({
     const onSubmit = async (payload: TicketForm) => {
         try {
 
+            const { customer_id, ...ticketData } = payload;
             const hardcodedPayload = {
-                ...payload,
+                ...ticketData,
+                ...(customer_id ? { customer_id } : {}),
                 document_type: "boleta" as const,
             };
 
@@ -542,37 +544,50 @@ export default function TicketFormModal({
                             <input type="hidden" {...register("sale_id")} />
                             <input type="hidden" {...register("customer_id")} />
 
-                            {selectedCustomer && !changingCustomer && (
-                                <div className="rounded-xl border bg-muted/30 p-4">
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                        <div>
-                                            <p className="text-xs text-muted-foreground">Cliente</p>
-                                            <p className="font-semibold">
-                                                {selectedCustomer.full_name}
-                                            </p>
-
-                                            {selectedCustomer.doc_number && (
-                                                <p className="text-sm text-muted-foreground">
-                                                    {selectedCustomer.doc_type?.toUpperCase()}{" "}
-                                                    {selectedCustomer.doc_number}
+                            {(sale?.is_anonymous || selectedCustomer) &&
+                                !changingCustomer && (
+                                    <div className="rounded-xl border bg-muted/30 p-4">
+                                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                            <div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Cliente
                                                 </p>
+                                                <p className="font-semibold">
+                                                    {sale?.is_anonymous
+                                                        ? "CLIENTES VARIOS"
+                                                        : selectedCustomer?.full_name}
+                                                </p>
+
+                                                {sale?.is_anonymous ? (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Consumidor final sin documento
+                                                    </p>
+                                                ) : (
+                                                    selectedCustomer?.doc_number && (
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {selectedCustomer.doc_type?.toUpperCase()}{" "}
+                                                            {selectedCustomer.doc_number}
+                                                        </p>
+                                                    )
+                                                )}
+                                            </div>
+
+                                            {!sale?.is_anonymous && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => setChangingCustomer(true)}
+                                                >
+                                                    <ArrowLeftRight className="mr-2 h-4 w-4" />
+                                                    Cambiar cliente
+                                                </Button>
                                             )}
                                         </div>
-
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setChangingCustomer(true)}
-                                        >
-                                            <ArrowLeftRight className="mr-2 h-4 w-4" />
-                                            Cambiar cliente
-                                        </Button>
                                     </div>
-                                </div>
-                            )}
+                                )}
 
-                            {changingCustomer && (
+                            {!sale?.is_anonymous && changingCustomer && (
                                 <CustomerSelector
                                     currentCustomerId={selectedCustomer?.id}
                                     onSelect={handleCustomerChange}
