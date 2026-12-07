@@ -114,6 +114,33 @@ export default function PagoStep() {
     }, []);
 
     const onSubmit = async (data: SaleForm) => {
+        const saleTotalInCents = Math.round(
+            data.items.reduce(
+                (total, item) =>
+                    total + Number(item.quantity ?? 0) * Number(item.unit_price ?? 0),
+                0
+            ) * 100
+        );
+        const paidTotalInCents = Math.round(
+            (data.payments ?? []).reduce(
+                (total, payment) => total + Number(payment.amount ?? 0),
+                0
+            ) * 100
+        );
+
+        if (paidTotalInCents !== saleTotalInCents) {
+            const differenceInCents = paidTotalInCents - saleTotalInCents;
+            const difference = formatCurrency(Math.abs(differenceInCents) / 100);
+
+            showToast(
+                differenceInCents < 0
+                    ? `El pago está incompleto. Falta pagar ${difference}.`
+                    : `El monto pagado excede el total por ${difference}.`,
+                "error"
+            );
+            return;
+        }
+
         const storedCompany = localStorage.getItem("selected_company");
 
         if (!storedCompany) {
