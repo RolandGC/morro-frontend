@@ -75,5 +75,6 @@ export interface ProductQueryParams {
     track_stock?: boolean | undefined;
     is_active?: boolean | undefined;
     barcode?: string | undefined;
+    has_company_stock?: boolean | undefined;
     order?: "asc" | "desc";
 }

@@ -20,6 +20,7 @@ import ProductForm from "@/modules/inventory/products/components/ProductForm";
 import ProductUnitModal from "@/modules/inventory/products/components/ProductUnitModal";
 import { getColumns } from "./columns";
 import { Spinner } from "@/components/Spinner";
+import { getSelectedCompanyId } from "@/modules/reports/utils/company";
 
 
 export default function ProductsPage() {
@@ -65,7 +66,16 @@ export default function ProductsPage() {
             } else {
                 setFilterLoading(true);
             }
-            const response = await productService.getAll(productFilter);
+            const companyId = getSelectedCompanyId();
+            const response = await productService.getAll({
+                ...productFilter,
+                ...(companyId
+                    ? {
+                          company_id: companyId,
+                          has_company_stock: true,
+                      }
+                    : {}),
+            });
             if (response.status === 200) {
                 setData(response.data.data)
                 setPages(response.data.meta)
