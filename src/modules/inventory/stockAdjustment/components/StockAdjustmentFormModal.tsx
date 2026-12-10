@@ -216,6 +216,16 @@ export default function StockAdjustmentFormModal({
         Record<string, AdjustmentType>
     >({});
 
+    const handleAddProduct = () => {
+        focusNewProductRef.current = true;
+        append({
+            product_id: "",
+            product_unit_id: "",
+            quantity: undefined as unknown as number,
+            unit_cost: undefined,
+        });
+    };
+
     useEffect(() => {
         if (createOpen) {
             reset(emptyForm);
@@ -455,23 +465,17 @@ export default function StockAdjustmentFormModal({
                                     </p>
                                 </div>
 
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                        focusNewProductRef.current = true;
-                                        append({
-                                            product_id: "",
-                                            product_unit_id: "",
-                                            quantity: undefined as unknown as number,
-                                            unit_cost: undefined,
-                                        });
-                                    }}
-                                >
-                                    <Plus className="mr-1.5 size-4" />
-                                    Agregar producto
-                                </Button>
+                                {fields.length < 5 && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleAddProduct}
+                                    >
+                                        <Plus className="mr-1.5 size-4" />
+                                        Agregar producto
+                                    </Button>
+                                )}
                             </div>
 
                             {fields.length === 0 ? (
@@ -647,21 +651,34 @@ export default function StockAdjustmentFormModal({
                             )}
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 border-t pt-4">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => void requestClose()}
-                                disabled={isSubmitting}
-                            >
-                                Cancelar
-                            </Button>
+                        <div className="flex items-center gap-2 border-t pt-4">
+                            {fields.length >= 5 && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleAddProduct}
+                                >
+                                    <Plus className="mr-1.5 size-4" />
+                                    Agregar producto
+                                </Button>
+                            )}
 
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting
-                                    ? "Guardando..."
-                                    : "Guardar ajuste"}
-                            </Button>
+                            <div className="ml-auto flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => void requestClose()}
+                                    disabled={isSubmitting}
+                                >
+                                    Cancelar
+                                </Button>
+
+                                <Button type="submit" disabled={isSubmitting}>
+                                    {isSubmitting
+                                        ? "Guardando..."
+                                        : "Guardar ajuste"}
+                                </Button>
+                            </div>
                         </div>
                     </form>
                 )}

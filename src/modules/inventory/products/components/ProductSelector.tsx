@@ -103,12 +103,12 @@ export default function ProductSelector({
                     productService.getAll({
                         barcode: term,
                         is_active: true,
-                        limit: 30,
+                        limit: 50,
                     }),
                     productService.getAll({
                         name: term,
                         is_active: true,
-                        limit: 30,
+                        limit: 50,
                     }),
                 ]);
 
