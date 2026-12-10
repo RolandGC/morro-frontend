@@ -236,8 +236,23 @@ export default function StockAdjustmentFormModal({
     useEffect(() => {
         if (!focusNewProductRef.current || fields.length === 0) return;
 
-        productInputRefs.current[fields[fields.length - 1].id]?.focus();
         focusNewProductRef.current = false;
+        const lastFieldId = fields[fields.length - 1].id;
+
+        const frame = requestAnimationFrame(() => {
+            const input = productInputRefs.current[lastFieldId];
+            if (!input) return;
+
+            input.focus({ preventScroll: true });
+            input
+                .closest<HTMLElement>("[data-product-row]")
+                ?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                });
+        });
+
+        return () => cancelAnimationFrame(frame);
     }, [fields]);
 
     const warehouseOptions = warehouses.map((warehouse) => ({
@@ -503,6 +518,7 @@ export default function StockAdjustmentFormModal({
                                         return (
                                             <div
                                                 key={field.id}
+                                                data-product-row
                                                 className="grid grid-cols-1 items-start gap-3 rounded-lg border bg-muted/20 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,0.6fr)_minmax(0,0.7fr)_minmax(0,0.6fr)__minmax(0,0.5fr)auto]"
                                             >
                                                 <div>
