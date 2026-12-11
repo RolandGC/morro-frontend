@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Building2, ChevronsUpDown } from "lucide-react";
 
 import {
@@ -11,7 +11,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import router from "next/router";
 
 type SelectedCompany = {
   name?: string;
@@ -40,6 +39,7 @@ function getServerSnapshot() {
  * Reemplaza el selector de equipos de ejemplo que traía la plantilla.
  */
 export function CompanySwitcher() {
+  const router = useRouter();
   const raw = useSyncExternalStore(
     subscribe,
     getSnapshot,
