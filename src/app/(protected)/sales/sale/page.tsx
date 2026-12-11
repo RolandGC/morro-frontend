@@ -11,6 +11,7 @@ import { PaginationMeta } from "@/types/types";
 import { Spinner } from "@/components/Spinner";
 import TicketFormModal from "@/modules/sales/sale/components/TicketFormModal";
 import { useReceiptStore } from "@/modules/sales/sale/store/ticket.store";
+import { getSelectedCompanyId } from "@/modules/reports/utils/company";
 
 export default function SalePage() {
     const router = useRouter();
@@ -40,12 +41,23 @@ export default function SalePage() {
         const isInitial = loading;
 
         try {
+            const companyId = getSelectedCompanyId();
+
+            if (!companyId) {
+                setData([]);
+                setPages(null);
+                return;
+            }
+
             if (isInitial) {
                 setLoading(true);
             } else {
                 setFilterLoading(true);
             }
-            const response = await saleService.getAll(saleFilter)
+            const response = await saleService.getAll({
+                ...saleFilter,
+                company_id: companyId,
+            })
             if (response.status === 200) {
                 setData(response.data.data)
                 setPages(response.data.meta)
