@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye, Send } from "lucide-react";
+import { Ban, Eye, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,16 +19,20 @@ import { SunatStatusBadge } from "./SunatStatusBadge";
 
 interface GetColumnsOptions {
   canSend: boolean;
+  canCancel: boolean;
   sendingId: string | null;
   onDetail: (id: string) => void;
   onSend: (document: ElectronicDocument) => void;
+  onCancel: (document: ElectronicDocument) => void;
 }
 
 export function getElectronicInvoicingColumns({
   canSend,
+  canCancel,
   sendingId,
   onDetail,
   onSend,
+  onCancel,
 }: GetColumnsOptions): ColumnDef<ElectronicDocument, unknown>[] {
   const selectColumn: ColumnDef<ElectronicDocument, unknown> = {
     id: "select",
@@ -149,6 +153,14 @@ export function getElectronicInvoicingColumns({
       id: "local_status",
       header: "Estado local",
       cell: ({ row }) => {
+        if (row.original.cancelled_at) {
+          return (
+            <span className="inline-flex items-center rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-500/20">
+              Comprobante anulado
+            </span>
+          );
+        }
+
         const status = row.original.sale.status;
         return (
           <span
@@ -208,6 +220,25 @@ export function getElectronicInvoicingColumns({
               >
                 <Send className="size-4" />
                 <span className="sr-only">Enviar a SUNAT</span>
+              </Button>
+            ) : null}
+
+            {canCancel ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={Boolean(document.cancelled_at) || sendingId !== null}
+                onClick={() => onCancel(document)}
+                title={
+                  document.cancelled_at
+                    ? "Comprobante ya anulado"
+                    : "Anular comprobante"
+                }
+                className="text-destructive hover:text-destructive"
+              >
+                <Ban className="size-4" />
+                <span className="sr-only">Anular comprobante</span>
               </Button>
             ) : null}
           </div>

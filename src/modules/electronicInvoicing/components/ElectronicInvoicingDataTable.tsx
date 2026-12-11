@@ -57,9 +57,11 @@ interface ElectronicInvoicingDataTableProps {
   totalRecords: number;
   isFiltering?: boolean;
   canSend: boolean;
+  canCancel: boolean;
   sendingId: string | null;
   onDetail: (id: string) => void;
   onSend: (document: ElectronicDocument) => void;
+  onCancel: (document: ElectronicDocument) => void;
   sendingBatch: boolean;
   onSendBatch: (ids: string[]) => Promise<boolean>;
 }
@@ -72,9 +74,11 @@ export function ElectronicInvoicingDataTable({
   totalRecords,
   isFiltering = false,
   canSend,
+  canCancel,
   sendingId,
   onDetail,
   onSend,
+  onCancel,
   sendingBatch,
   onSendBatch,
 }: ElectronicInvoicingDataTableProps) {
@@ -115,11 +119,13 @@ export function ElectronicInvoicingDataTable({
     () =>
       getElectronicInvoicingColumns({
         canSend,
+        canCancel,
         sendingId,
         onDetail,
         onSend,
+        onCancel,
       }),
-    [canSend, sendingId, onDetail, onSend]
+    [canSend, canCancel, sendingId, onDetail, onSend, onCancel]
   );
 
   const table = useReactTable({

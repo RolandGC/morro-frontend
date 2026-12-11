@@ -4,6 +4,7 @@ import type { ElectronicDocument } from "../types/electronicInvoicing.types";
 const BLOCKING_STATUSES = [
   "not_sent",
   "pending",
+  "rejected",
   "contingency",
 ] as const;
 const PAGE_SIZE = 100;
@@ -46,6 +47,7 @@ export async function findPreviousUnprocessedDocument(
           document.environment === environment &&
           document.series === series &&
           document.number < number &&
+          !document.cancelled_at &&
           !ignoredIds.has(document.id)
       )
       .sort((left, right) => left.number - right.number)[0] ?? null

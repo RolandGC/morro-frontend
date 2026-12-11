@@ -10,6 +10,8 @@ import type {
   ElectronicInvoicingSummary,
   SendBatchResponse,
   SendDocumentResponse,
+  ElectronicCancellationPreview,
+  CancelElectronicDocumentResponse,
 } from "../types/electronicInvoicing.types";
 
 class ElectronicInvoicingService {
@@ -29,6 +31,23 @@ class ElectronicInvoicingService {
     id: string
   ): Promise<AxiosResponse<SendDocumentResponse>> {
     return apiClient.post(endpoints.ELECTRONIC_INVOICING.POST(id));
+  }
+
+  async getCancellationPreview(
+    id: string
+  ): Promise<AxiosResponse<ElectronicCancellationPreview>> {
+    return apiClient.get(
+      endpoints.ELECTRONIC_INVOICING.CANCELLATION_PREVIEW(id)
+    );
+  }
+
+  async cancelDocument(
+    id: string,
+    reason: string
+  ): Promise<AxiosResponse<CancelElectronicDocumentResponse>> {
+    return apiClient.post(endpoints.ELECTRONIC_INVOICING.CANCEL(id), {
+      reason,
+    });
   }
 
   async sendBatch(

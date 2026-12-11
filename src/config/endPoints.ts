@@ -239,6 +239,10 @@ export const endpoints = {
         GET_ALL: `${baseUrl}/electronic-invoicing/documents`,
         GET_BY_ID: `${baseUrl}/electronic-invoicing/documents`,
         POST: (id: string) => `${baseUrl}/electronic-invoicing/documents/${id}/send`,
+        CANCELLATION_PREVIEW: (id: string) =>
+            `${baseUrl}/electronic-invoicing/documents/${id}/cancellation-preview`,
+        CANCEL: (id: string) =>
+            `${baseUrl}/electronic-invoicing/documents/${id}/cancel`,
         SEND_ALL: `${baseUrl}/electronic-invoicing/send-batch`,
         GET_STATUS: `${baseUrl}/electronic-invoicing/summary`,
     }

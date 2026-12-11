@@ -14,6 +14,7 @@ import { confirmAction } from "@/lib/swal";
 import ElectronicInvoicingBatchResultModal from "@/modules/electronicInvoicing/components/ElectronicInvoicingBatchResultModal";
 import ElectronicInvoicingDashboard from "@/modules/electronicInvoicing/components/ElectronicInvoicingDashboard";
 import ElectronicInvoicingDetailModal from "@/modules/electronicInvoicing/components/ElectronicInvoicingDetailModal";
+import ElectronicInvoicingCancellationModal from "@/modules/electronicInvoicing/components/ElectronicInvoicingCancellationModal";
 import {
   ElectronicInvoicingDataTable,
   MAX_BATCH_SELECTION,
@@ -58,6 +59,7 @@ export default function BillingSunatPage() {
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [sendingBatch, setSendingBatch] = useState(false);
   const [batchResult, setBatchResult] = useState<SendBatchResponse | null>(null);
 
@@ -404,9 +406,11 @@ export default function BillingSunatPage() {
                   totalRecords={pages?.total ?? 0}
                   isFiltering={filterLoading}
                   canSend={canSend}
+                  canCancel={canSend}
                   sendingId={sendingId}
                   onDetail={openDetail}
                   onSend={(document) => void handleSend(document)}
+                  onCancel={(document) => setCancellingId(document.id)}
                   sendingBatch={sendingBatch}
                   onSendBatch={handleSendBatch}
                 />
@@ -415,6 +419,13 @@ export default function BillingSunatPage() {
           </div>
 
           <ElectronicInvoicingDetailModal onSent={refreshAll} />
+          <ElectronicInvoicingCancellationModal
+            documentId={cancellingId}
+            onOpenChange={(open) => {
+              if (!open) setCancellingId(null);
+            }}
+            onCancelled={refreshAll}
+          />
           <ElectronicInvoicingBatchResultModal
             response={batchResult}
             onClose={() => setBatchResult(null)}

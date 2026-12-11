@@ -240,6 +240,14 @@ export default function ElectronicInvoicingDetailModal({
                   value={getSaleStatusLabel(document.sale.status)}
                 />
                 <SummaryItem
+                  label="Anulación local"
+                  value={
+                    document.cancelled_at
+                      ? formatDocumentDateTime(document.cancelled_at)
+                      : "No"
+                  }
+                />
+                <SummaryItem
                   label="Régimen"
                   value={document.regime === "zofra" ? "Zofra" : "General"}
                 />

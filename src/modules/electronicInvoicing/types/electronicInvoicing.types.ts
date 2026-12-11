@@ -76,6 +76,8 @@ export interface ElectronicDocument {
   company_id: string;
   customer_id: string | null;
   status: ElectronicDocumentStatus;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
   sendable: boolean;
   totals: ElectronicDocumentTotals;
   customer: ElectronicCustomer | null;
@@ -116,6 +118,44 @@ export interface SendDocumentResponse {
   message?: string | null;
   code?: string | null;
   hash?: string | null;
+}
+
+export type ElectronicCancellationAction =
+  | "zero_cancel"
+  | "credit_note"
+  | "already_cancelled"
+  | "blocked";
+
+export interface ElectronicCancellationBlocker {
+  code: string;
+  message: string;
+  series?: string;
+  number?: number;
+}
+
+export interface ElectronicCancellationPreview {
+  document: {
+    id: string;
+    document_type: string;
+    series: string;
+    number: number;
+    status: string;
+    cancelled_at: string | null;
+    cancellation_reason: string | null;
+  };
+  action: ElectronicCancellationAction;
+  can_cancel: boolean;
+  blockers: ElectronicCancellationBlocker[];
+}
+
+export interface CancelElectronicDocumentResponse {
+  document_id: string;
+  action: ElectronicCancellationAction;
+  completed: boolean;
+  status?: string;
+  series?: string;
+  number?: number;
+  message?: string | null;
 }
 
 export interface SendBatchResult {
