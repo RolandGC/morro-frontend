@@ -30,13 +30,12 @@ export function ProductSearchItem({
     return (
         <button
             type="button"
-            disabled={outOfStock}
             onClick={() => onSelect(product)}
             aria-label={`Agregar ${product.name}${outOfStock ? " (sin stock)" : ""}`}
             className={cn(
                 "group flex w-full items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left transition-colors",
                 "hover:border-primary/40 hover:bg-accent/50 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/15",
-                outOfStock && "cursor-not-allowed opacity-55 hover:border-border hover:bg-card"
+                outOfStock && "border-destructive/20 opacity-80"
             )}
         >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">

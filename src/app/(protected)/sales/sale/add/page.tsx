@@ -263,62 +263,7 @@ export default function SaleAddPage() {
             return total + quantity * conversionFactor;
         }, 0);
 
-        return Math.max(0, stock - quantityInCart);
-    };
-
-    const getRemainingBaseStockForIndex = (index: number) => {
-        const item = items[index];
-        const product = products.find((p) => p.id === item?.product_id);
-
-        if (!item || !product) return 0;
-
-        const conversionFactor = getUnitConversionFactor(
-            product,
-            item.product_unit_id
-        );
-
-        const stock = Number(product.warehouse_stock?.[0]?.quantity ?? 0);
-
-        const quantityInOtherItems = items.reduce(
-            (total, currentItem, currentIndex) => {
-                if (
-                    currentIndex === index ||
-                    currentItem.product_id !== product.id
-                ) {
-                    return total;
-                }
-
-                const factor = getUnitConversionFactor(
-                    product,
-                    currentItem.product_unit_id
-                );
-
-                return (
-                    total +
-                    Number(currentItem.quantity ?? 0) * factor
-                );
-            },
-            0
-        );
-
-        const currentQuantityInBase =
-            Number(item.quantity ?? 0) * conversionFactor;
-
-        return stock - quantityInOtherItems - currentQuantityInBase;
-    };
-
-    const canIncreaseIndex = (index: number) => {
-        const item = items[index];
-        const product = products.find((p) => p.id === item?.product_id);
-
-        if (!item || !product) return false;
-
-        const conversionFactor = getUnitConversionFactor(
-            product,
-            item.product_unit_id
-        );
-
-        return getRemainingBaseStockForIndex(index) >= conversionFactor;
+        return stock - quantityInCart;
     };
 
     const handleSelectProduct = (product: Product) => {
@@ -339,13 +284,7 @@ export default function SaleAddPage() {
                 item.product_unit_id === defaultUnit.id
         );
 
-        const availableStock = getAvailableStock(product);
         const conversionFactor = Number(defaultUnit.conversion_factor ?? 1);
-
-        if (availableStock < conversionFactor) {
-            error(`No hay stock suficiente de ${product.name}`);
-            return;
-        }
 
         if (existingIndex !== -1) {
             const currentQuantity = Number(
@@ -397,11 +336,6 @@ export default function SaleAddPage() {
         if (!product) return;
 
         const currentQuantity = Number(item.quantity ?? 0);
-
-        if (!canIncreaseIndex(index)) {
-            error(`No hay más stock disponible de ${product.name}`);
-            return;
-        }
 
         setValue(
             `items.${index}.quantity`,
@@ -518,33 +452,6 @@ export default function SaleAddPage() {
             );
 
             const currentItems = getValues("items") ?? [];
-
-            const quantityInCart = currentItems.reduce((total, item) => {
-                if (item.product_id !== product.id) return total;
-
-                const unit = product.product_units?.find(
-                    (productUnit) =>
-                        productUnit.id === item.product_unit_id
-                );
-
-                const factor = Number(unit?.conversion_factor ?? 1);
-                const quantity = Number(item.quantity ?? 0);
-
-                return total + quantity * factor;
-            }, 0);
-
-            const stock = Number(
-                product.warehouse_stock?.[0]?.quantity ?? 0
-            );
-
-            const availableStock = stock - quantityInCart;
-
-            if (availableStock < conversionFactor) {
-                error(
-                    `No hay stock suficiente de ${product.name} para vender ${selectedUnit.name}`
-                );
-                return;
-            }
 
             useCustomerDisplayStore.getState().cacheProduct(product);
 
@@ -880,59 +787,6 @@ export default function SaleAddPage() {
                                                             unit.conversion_factor ??
                                                                 1
                                                         );
-                                                    const currentQuantity =
-                                                        Number(
-                                                            item.quantity ?? 0
-                                                        );
-                                                    const stock = Number(
-                                                        product
-                                                            .warehouse_stock?.[0]
-                                                            ?.quantity ?? 0
-                                                    );
-                                                    const quantityInOtherItems =
-                                                        items.reduce(
-                                                            (
-                                                                total,
-                                                                currentItem,
-                                                                currentIndex
-                                                            ) => {
-                                                                if (
-                                                                    currentIndex ===
-                                                                        index ||
-                                                                    currentItem.product_id !==
-                                                                        product.id
-                                                                ) {
-                                                                    return total;
-                                                                }
-                                                                const factor =
-                                                                    getUnitConversionFactor(
-                                                                        product,
-                                                                        currentItem.product_unit_id
-                                                                    );
-                                                                return (
-                                                                    total +
-                                                                    Number(
-                                                                        currentItem.quantity ??
-                                                                            0
-                                                                    ) *
-                                                                        factor
-                                                                );
-                                                            },
-                                                            0
-                                                        );
-                                                    const newQuantityInBase =
-                                                        currentQuantity *
-                                                        conversionFactor;
-                                                    if (
-                                                        quantityInOtherItems +
-                                                            newQuantityInBase >
-                                                        stock
-                                                    ) {
-                                                        error(
-                                                            `No hay stock suficiente para cambiar a ${unit.name}`
-                                                        );
-                                                        return;
-                                                    }
                                                     setValue(
                                                         `items.${index}.product_unit_id`,
                                                         unitId,
