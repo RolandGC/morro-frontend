@@ -21,6 +21,7 @@ import { currencyService } from "@/modules/finances/currency/services/currency.s
 import { accountService } from "@/modules/finances/Account/services/account.service";
 import { Account } from "@/modules/finances/Account/types/account.types";
 import { useCashSessionStore } from "@/modules/finances/cashbox/store/cashSession.store";
+import { getSelectedCompanyId } from "@/modules/reports/utils/company";
 import TicketFormModal from "@/modules/sales/sale/components/TicketFormModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CardPayment from "@/modules/sales/sale/components/CardPayment";
@@ -109,9 +110,17 @@ export default function PagoStep() {
 
     useEffect(() => {
         const fetchAccounts = async () => {
+            const companyId = getSelectedCompanyId();
+
+            if (!companyId) {
+                setData([]);
+                return;
+            }
+
             try {
                 const response = await accountService.getAll({
                     is_active: true,
+                    company_id: companyId,
                 });
 
                 if (response.status === 200) {
