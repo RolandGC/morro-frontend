@@ -12,6 +12,11 @@ class CustomerService{
         });
         return response;
     }
+    async getById(id: string): Promise<AxiosResponse<Customer>> {
+        const response = await apiClient.get(`${endpoints.CUSTOMERS.GET_BY_ID}/${id}`);
+        return response;
+    }
+
     async create(customer: CustomerForm): Promise<AxiosResponse<Customer>> {
         const response = await apiClient.post(endpoints.CUSTOMERS.CREATE, customer);
         return response;

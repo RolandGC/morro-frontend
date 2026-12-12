@@ -12,6 +12,7 @@ import { Spinner } from "@/components/Spinner";
 import TicketFormModal from "@/modules/sales/sale/components/TicketFormModal";
 import { useReceiptStore } from "@/modules/sales/sale/store/ticket.store";
 import { getSelectedCompanyId } from "@/modules/reports/utils/company";
+import { useSaleStore } from "@/modules/sales/sale/store/sale.store";
 
 export default function SalePage() {
     const router = useRouter();
@@ -99,7 +100,15 @@ export default function SalePage() {
         <div className="container mx-auto py-4 px-4">
             <div className="flex justify-between">
                 <h1 className="text-2xl font-bold">Ventas</h1>
-                <Button onClick={() => router.push("/sales/sale/add")} className="rounded-md bg-primary px-4 py-2 text-primary-foreground">Nueva Venta</Button>
+                <Button
+                    onClick={() => {
+                        useSaleStore.getState().startNew();
+                        router.push("/sales/sale/add");
+                    }}
+                    className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                >
+                    Nueva Venta
+                </Button>
             </div>
             <SaleDataTable
                 columns={getColumns({ fetchData })}

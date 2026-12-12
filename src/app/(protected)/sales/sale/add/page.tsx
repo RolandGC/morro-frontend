@@ -37,6 +37,7 @@ export default function SaleAddPage() {
     const router = useRouter();
     const { control, getValues, setValue, watch, trigger, formState: { errors }, } = useFormContext<SaleForm>();
     const { success, error } = useToast();
+    const isEditing = useSaleStore((state) => state.isEditing);
 
     const { fields, append, remove, insert } = useFieldArray<SaleForm, "items">({
         control,
@@ -158,16 +159,13 @@ export default function SaleAddPage() {
 
         const fetchMissingProducts = async () => {
             try {
-                const response = await productService.getAll({
-                    is_active: true,
-                    page: 1,
-                    limit: 100,
-                });
-
-                const allProducts: Product[] = response.data?.data ?? [];
-                const fetched = allProducts.filter((p) =>
-                    uniqueIds.includes(p.id)
+                const companyId = getSelectedCompanyId() ?? undefined;
+                const responses = await Promise.all(
+                    uniqueIds.map((id) => productService.getById(id, companyId))
                 );
+                const fetched = responses
+                    .map((response) => response.data)
+                    .filter(Boolean);
 
                 if (fetched.length > 0) {
                     setProducts((prev) => {
@@ -543,6 +541,35 @@ export default function SaleAddPage() {
         }
     };
 
+    const selectedCustomerId = watch("customer_id");
+
+    useEffect(() => {
+        if (!selectedCustomerId) return;
+
+        let cancelled = false;
+
+        void customerService
+            .getById(selectedCustomerId)
+            .then((response) => {
+                if (cancelled) return;
+                const customer = response.data;
+                setSearchCustomer(customer.full_name ?? "");
+                setCustomerResults((prev) => {
+                    if (prev.some((item) => item.id === customer.id)) {
+                        return prev;
+                    }
+                    return [customer, ...prev];
+                });
+            })
+            .catch((err) => {
+                console.error("Error cargando cliente del borrador:", err);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedCustomerId]);
+
     const fetchCustomers = async (search = "") => {
         try {
             setCustomerLoading(true);
@@ -612,8 +639,12 @@ export default function SaleAddPage() {
         <div className="mx-auto w-full max-w-400 px-4 pb-24 pt-2 lg:px-6 lg:pb-8">
             <PageHeader
                 icon={ShoppingCart}
-                title="Nueva venta"
-                description="Escanea productos, asigna el cliente y continúa al cobro."
+                title={isEditing ? "Editar venta" : "Nueva venta"}
+                description={
+                    isEditing
+                        ? "Modifica los productos, el cliente y los pagos. La venta sigue pendiente hasta confirmarla."
+                        : "Escanea productos, asigna el cliente y continúa al cobro."
+                }
                 actions={
                     <Button
                         type="button"

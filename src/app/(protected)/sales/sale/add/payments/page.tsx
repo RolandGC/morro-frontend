@@ -8,7 +8,7 @@ import { saleService } from "@/modules/sales/sale/services/sale.service";
 import { showToast } from "@/hooks/useToast";
 import InputText from "@/components/InputText";
 import SimpleSelector from "@/components/SimpleSelector";
-import { sale_type } from "@/types/types";
+import { sale_status, sale_type } from "@/types/types";
 import { SaleForm } from "@/modules/sales/sale/validators/saleSchema";
 import { SaleDetail } from "@/modules/sales/sale/types/sale.types";
 import { Company } from "@/modules/core/companies/types/company.type";
@@ -38,6 +38,8 @@ export default function PagoStep() {
     const cashSessionId = useCashSessionStore(
         (state) => state.session?.id ?? null
     );
+    const isEditing = useSaleStore((state) => state.isEditing);
+    const editingSaleId = useSaleStore((state) => state.sale_id);
 
     const {
         handleSubmit,
@@ -176,33 +178,59 @@ export default function PagoStep() {
 
         try {
             const { customer_id, ...saleData } = data;
-            const response = await saleService.create({
+            const payload = {
                 ...saleData,
                 ...(customer_id ? { customer_id } : {}),
                 company_id: parsedCompany.id,
                 warehouse_id: getSelectedWarehouseId() ?? undefined,
-                auto_confirm: true,
                 // Vincula los pagos con la caja abierta para que aparezcan como
-                // movimientos conciliables en el cierre de sesión.
+                // movimientos conciliables al confirmar la venta.
                 payments: data.payments?.map((payment) => ({
                     ...payment,
                     cash_session_id: cashSessionId ?? undefined,
                 })),
-            });
+            };
+
+            if (isEditing && !editingSaleId) {
+                showToast("No se encontró la venta que se desea editar", "error");
+                return;
+            }
+
+            const response =
+                isEditing && editingSaleId
+                    ? await saleService.update(editingSaleId, payload)
+                    : await saleService.create(payload);
 
             if (response.status === 201 || response.status === 200) {
-                const notaPedidoBase64 = response.data.notaPedidoBase64;
+                let saleWithNote = response.data as unknown as CreatedSale;
+
+                if (isEditing && editingSaleId) {
+                    try {
+                        const noteResponse = await saleService.getNoteById(
+                            editingSaleId
+                        );
+                        saleWithNote = {
+                            ...saleWithNote,
+                            notaPedidoBase64: noteResponse.data?.base64,
+                        };
+                    } catch (noteError) {
+                        console.error(
+                            "No se pudo regenerar la nota de pedido:",
+                            noteError
+                        );
+                    }
+                }
 
                 // store created sale and open success dialog
-                setCreatedSale(response.data as unknown as CreatedSale);
+                setCreatedSale(saleWithNote);
                 setSuccessDialogOpen(true);
 
                 // Muestra el agradecimiento en la pantalla del cliente.
                 markThanks();
 
-                if (notaPedidoBase64) {
+                if (saleWithNote.notaPedidoBase64) {
                     // keep behavior to allow immediate print
-                    openPdf(notaPedidoBase64);
+                    openPdf(saleWithNote.notaPedidoBase64);
                 }
             }
         } catch (error) {
@@ -689,7 +717,9 @@ export default function PagoStep() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="text-xl">
-                            Venta creada correctamente
+                            {isEditing
+                                ? "Venta actualizada correctamente"
+                                : "Venta creada correctamente"}
                         </DialogTitle>
                     </DialogHeader>
 
@@ -706,7 +736,9 @@ export default function PagoStep() {
                                     </p>
 
                                     <p className="text-sm text-muted-foreground">
-                                        La venta se registró correctamente.
+                                        {createdSale?.status === sale_status.pending
+                                            ? "La venta quedó pendiente. Revísala y confírmala desde Ventas."
+                                            : "La venta se registró correctamente."}
                                     </p>
                                 </div>
                             </div>
@@ -726,23 +758,25 @@ export default function PagoStep() {
                                 </Button>
                             )}
 
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    setTicketOpen(true);
-                                    setSuccessDialogOpen(false);
-                                }}
-                                className="w-full"
-                            >
-                                Emitir boleta
-                            </Button>
+                            {createdSale?.status !== sale_status.pending && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setTicketOpen(true);
+                                        setSuccessDialogOpen(false);
+                                    }}
+                                    className="w-full"
+                                >
+                                    Emitir boleta
+                                </Button>
+                            )}
 
                             <Button
                                 variant="ghost"
                                 onClick={handleCloseSuccessDialog}
                                 className="w-full"
                             >
-                                Cerrar
+                                Ir a ventas
                             </Button>
                         </div>
                     </div>

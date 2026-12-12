@@ -33,8 +33,10 @@ class SaleService {
         const response = await apiClient.get<SaleDetail>(`${endpoints.SALES.GET_BY_ID}/${id}`);
         return response;
     }
-    async update(id: string, sale: SaleForm): Promise<AxiosResponse<Sale>> {
-        const response = await apiClient.patch(`${endpoints.SALES.UPDATE}/${id}`, sale);
+    async update(id: string, sale: Partial<SaleForm>): Promise<AxiosResponse<Sale>> {
+        const response = await apiClient.patch(`${endpoints.SALES.UPDATE}/${id}`, sale, {
+            timeout: SALE_WRITE_TIMEOUT,
+        });
         return response;
     }
     async delete(id: string) {

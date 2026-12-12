@@ -17,6 +17,13 @@ class ProductService {
         return response;
     }
 
+    async getById(id: string, companyId?: string): Promise<AxiosResponse<Product>> {
+        const response = await apiClient.get(`${endpoints.PRODUCTS.GET_BY_ID}/${id}`, {
+            params: companyId ? { company_id: companyId } : undefined,
+        });
+        return response;
+    }
+
     async create(product: ProductForm): Promise<AxiosResponse<Product>> {
         const response = await apiClient.post(endpoints.PRODUCTS.CREATE, product);
         return response;

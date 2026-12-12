@@ -109,8 +109,11 @@ export interface SaleItem {
 
 export interface SalePayment {
   id: string;
+  payment_account_id?: string | null;
+  currency_id?: string | null;
   amount: number | string;
   amount_base: number | string;
+  exchange_rate?: number | string;
   payment_method: string | null;
   payment_date: string;
   notes: string | null;
@@ -241,6 +244,8 @@ export interface SaleDetail {
   created_at: string;
   updated_at: string;
   observations: string | null;
+  can_edit?: boolean;
+  edit_block_reason?: string | null;
   discount?: number | string | null;
   discount_amount?: number | string | null;
   sale_payments?: SalePayment[];

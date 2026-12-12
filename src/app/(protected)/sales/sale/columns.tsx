@@ -9,7 +9,9 @@ import {
   X,
   FileText,
   RefreshCw,
+  Pencil,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,6 +30,8 @@ import { saleService } from "@/modules/sales/sale/services/sale.service";
 import { useReceiptStore } from "@/modules/sales/sale/store/ticket.store";
 import { sale_status } from "@/types/types";
 import CancelSaleDialog from "@/modules/sales/sale/components/CancelSaleDialog";
+import { useSaleStore } from "@/modules/sales/sale/store/sale.store";
+import { saleDetailToForm } from "@/modules/sales/sale/utils/saleToForm";
 
 interface ColumnsProps {
   fetchData: () => Promise<void>;
@@ -129,8 +133,38 @@ function SaleActions({
   fetchData: () => Promise<void>;
 }) {
   const { notify } = useToast();
+  const router = useRouter();
   const { openCreate } = useReceiptStore();
+  const startEdit = useSaleStore((state) => state.startEdit);
   const [cancelOpen, setCancelOpen] = useState(false);
+
+  const handleEdit = async () => {
+    try {
+      const response = await saleService.getById(sale.id);
+      if (response.data.can_edit === false) {
+        await Swal.fire({
+          title: "No se puede editar",
+          text:
+            response.data.edit_block_reason ??
+            "La venta ya no se encuentra editable.",
+          icon: "warning",
+          confirmButtonText: "Aceptar",
+        });
+        return;
+      }
+
+      startEdit(saleDetailToForm(response.data), sale.id);
+      router.push("/sales/sale/add");
+    } catch (error) {
+      console.error("Error preparando edición de venta:", error);
+      await Swal.fire({
+        title: "Error",
+        text: "No se pudo cargar la venta para editar.",
+        icon: "error",
+        confirmButtonText: "Aceptar",
+      });
+    }
+  };
 
   const handleConfirm = async () => {
     const result = await Swal.fire({
@@ -275,6 +309,15 @@ function SaleActions({
           >
             <Check className="mr-2 h-4 w-4 text-green-600" />
             Confirmar venta
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            onClick={handleEdit}
+            disabled={sale.status !== sale_status.pending}
+            className="cursor-pointer"
+          >
+            <Pencil className="mr-2 h-4 w-4 text-sky-600" />
+            Editar venta
           </DropdownMenuItem>
 
           <DropdownMenuItem

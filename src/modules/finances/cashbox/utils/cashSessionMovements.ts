@@ -55,6 +55,7 @@ export function getCashSessionMovements(
     const movements: CashSessionMovement[] = [];
 
     for (const payment of session.sale_payments ?? []) {
+        if (payment.sales?.status === "pending") continue;
         if (payment.sales?.sale_type === "credit") continue;
         if (!isWithinSession(payment.payment_date, session)) continue;
 
@@ -205,6 +206,7 @@ export function getCashSessionCashAccountIds(
     }
 
     for (const payment of session.sale_payments ?? []) {
+        if (payment.sales?.status === "pending") continue;
         if (
             payment.payment_account_id &&
             payment.payment_accounts?.type === "cash"
