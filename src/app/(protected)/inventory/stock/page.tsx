@@ -28,7 +28,7 @@ import {
     getSelectedCompanyId,
     getSelectedWarehouseId,
 } from "@/modules/reports/utils/company";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import type { PaginationMeta } from "@/types/types";
 
 export default function CompanyStockPage() {
@@ -174,9 +174,9 @@ export default function CompanyStockPage() {
                                 <TableRow>
                                     <TableHead>Producto</TableHead>
                                     <TableHead>Modelo</TableHead>
+                                    <TableHead>Marca</TableHead>
+                                    <TableHead>Categoría</TableHead>
                                     <TableHead className="text-right">Stock</TableHead>
-                                    <TableHead className="text-right">Costo promedio</TableHead>
-                                    <TableHead className="text-right">Stock mínimo</TableHead>
                                     <TableHead>Actualizado</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -194,14 +194,10 @@ export default function CompanyStockPage() {
                                                 {row.products?.name ?? "Producto"}
                                             </TableCell>
                                             <TableCell>{row.products?.model ?? "—"}</TableCell>
+                                            <TableCell>{row.products?.brands?.name ?? "—"}</TableCell>
+                                            <TableCell>{row.products?.categories?.name ?? "—"}</TableCell>
                                             <TableCell className="text-right tabular-nums">
                                                 {formatNumber(row.quantity)}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {formatCurrency(row.avg_cost)}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {row.min_stock ? formatNumber(row.min_stock) : "—"}
                                             </TableCell>
                                             <TableCell>
                                                 {new Intl.DateTimeFormat("es-PE", {

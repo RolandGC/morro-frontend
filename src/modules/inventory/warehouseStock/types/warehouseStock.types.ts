@@ -1,23 +1,21 @@
-export interface WarehouseStockRecord {
+import type { Category } from "@/modules/core/category/types/category.types";
+import type {
+    Warehouse,
+    WarehouseStock,
+} from "@/modules/core/warehouses/types/warehouse.types";
+import type { Brand } from "@/modules/inventory/brands/types/brand.types";
+
+export interface WarehouseStockProduct {
     id: string;
-    company_id: string;
-    warehouse_id: string;
-    product_id: string;
-    quantity: string;
-    avg_cost: string;
-    min_stock: string | null;
-    reorder_point: string | null;
-    created_at: string;
-    updated_at: string;
-    products?: {
-        id: string;
-        name: string | null;
-        model: string | null;
-    } | null;
-    warehouses?: {
-        id: string;
-        name: string | null;
-    } | null;
+    name: string | null;
+    model: string | null;
+    brands: Brand | null;
+    categories: Category | null;
+}
+
+export interface WarehouseStockRecord extends WarehouseStock {
+    products?: WarehouseStockProduct | null;
+    warehouses?: Pick<Warehouse, "id" | "name"> | null;
 }
 
 export interface WarehouseStockQueryParams {
