@@ -21,7 +21,10 @@ import { currencyService } from "@/modules/finances/currency/services/currency.s
 import { accountService } from "@/modules/finances/Account/services/account.service";
 import { Account } from "@/modules/finances/Account/types/account.types";
 import { useCashSessionStore } from "@/modules/finances/cashbox/store/cashSession.store";
-import { getSelectedCompanyId } from "@/modules/reports/utils/company";
+import {
+    getSelectedCompanyId,
+    getSelectedWarehouseId,
+} from "@/modules/reports/utils/company";
 import TicketFormModal from "@/modules/sales/sale/components/TicketFormModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CardPayment from "@/modules/sales/sale/components/CardPayment";
@@ -177,7 +180,8 @@ export default function PagoStep() {
                 ...saleData,
                 ...(customer_id ? { customer_id } : {}),
                 company_id: parsedCompany.id,
-                warehouse_id: parsedCompany.warehouse?.id,
+                warehouse_id: getSelectedWarehouseId() ?? undefined,
+                auto_confirm: true,
                 // Vincula los pagos con la caja abierta para que aparezcan como
                 // movimientos conciliables en el cierre de sesión.
                 payments: data.payments?.map((payment) => ({
@@ -203,7 +207,16 @@ export default function PagoStep() {
             }
         } catch (error) {
             console.error("Error al guardar la venta:", error);
-            showToast("Error al guardar la venta", "error");
+            const requestError = error as {
+                response?: { data?: { message?: string | string[] } };
+            };
+            const message = requestError.response?.data?.message;
+            showToast(
+                Array.isArray(message)
+                    ? message.join(" ")
+                    : message ?? "Error al guardar la venta",
+                "error"
+            );
         }
     };
 

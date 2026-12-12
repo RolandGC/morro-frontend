@@ -39,6 +39,7 @@ export default function ProductsPage() {
         regime: undefined,
         has_igv: undefined,
         is_active: true,
+        include_stock: false,
         model: '',
         track_stock: undefined,
         page: 1,

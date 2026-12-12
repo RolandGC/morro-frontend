@@ -12,6 +12,8 @@ import { AxiosResponse } from "axios";
 import { endpoints } from "@/config/endPoints";
 import { SaleForm, TicketForm } from "../validators/saleSchema";
 
+const SALE_WRITE_TIMEOUT = 60000;
+
 class SaleService {
     async getAll(params?: SaleQueryParams): Promise<AxiosResponse<PaginationResponse<Sale>>> {
         const response = await apiClient.get(endpoints.SALES.GET_ALL, {
@@ -19,8 +21,12 @@ class SaleService {
         });
         return response;
     }
-    async create(sale: SaleForm): Promise<AxiosResponse<Sale>> {
-        const response = await apiClient.post(endpoints.SALES.CREATE, sale);
+    async create(
+        sale: SaleForm & { auto_confirm?: boolean }
+    ): Promise<AxiosResponse<Sale>> {
+        const response = await apiClient.post(endpoints.SALES.CREATE, sale, {
+            timeout: SALE_WRITE_TIMEOUT,
+        });
         return response;
     }
     async getById(id: string): Promise<AxiosResponse<SaleDetail>> {
@@ -36,7 +42,9 @@ class SaleService {
         return response;
     }
     async complete(id: string) {
-        const response = await apiClient.post(endpoints.SALES.COMPLETE(id));
+        const response = await apiClient.post(endpoints.SALES.COMPLETE(id), undefined, {
+            timeout: SALE_WRITE_TIMEOUT,
+        });
         return response;
     }
     async getCancellationPreview(id: string) {

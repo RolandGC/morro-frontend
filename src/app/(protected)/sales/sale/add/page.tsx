@@ -22,6 +22,10 @@ import { CustomerSearchItem } from "@/modules/sales/customers/components/Custome
 import { Customer } from "@/modules/sales/customers/types/customer.type";
 import { useCustomerStore } from "@/modules/sales/customers/store/customer.store";
 import { customerService } from "@/modules/sales/customers/services/customer.service";
+import {
+    getSelectedCompanyId,
+    getSelectedWarehouseId,
+} from "@/modules/reports/utils/company";
 import { useSaleStore } from "@/modules/sales/sale/store/sale.store";
 import { useCustomerDisplayStore } from "@/modules/sales/sale/store/customerDisplay.store";
 import {
@@ -184,9 +188,13 @@ export default function SaleAddPage() {
         try {
             setProductLoading(true);
 
-            const response = await productService.getAll(
-                productFilter
-            );
+            const companyId = getSelectedCompanyId();
+            const warehouseId = getSelectedWarehouseId();
+            const response = await productService.getAll({
+                ...productFilter,
+                ...(companyId ? { company_id: companyId } : {}),
+                ...(warehouseId ? { warehouse_id: warehouseId } : {}),
+            });
 
             if (response.status === 200) {
                 const newProducts: Product[] =
@@ -247,8 +255,18 @@ export default function SaleAddPage() {
         return () => clearTimeout(timeout);
     }, [searchProduct]);
 
+    const getSelectedStockEntry = (product: Product) => {
+        const companyId = getSelectedCompanyId();
+        const warehouseId = getSelectedWarehouseId();
+        return product.warehouse_stock?.find(
+            (stock) =>
+                stock.company_id === companyId &&
+                stock.warehouse_id === warehouseId
+        );
+    };
+
     const getAvailableStock = (product: Product) => {
-        const stock = Number(product?.warehouse_stock?.[0]?.quantity ?? 0);
+        const stock = Number(getSelectedStockEntry(product)?.quantity ?? 0);
 
         const quantityInCart = items.reduce((total, item) => {
             if (item.product_id !== product.id) return total;
@@ -417,12 +435,16 @@ export default function SaleAddPage() {
         try {
             setProductLoading(true);
 
+            const companyId = getSelectedCompanyId();
+            const warehouseId = getSelectedWarehouseId();
             const response = await productService.getAll({
                 ...productFilter,
                 barcode,
                 name: "",
                 page: 1,
                 limit: 1,
+                ...(companyId ? { company_id: companyId } : {}),
+                ...(warehouseId ? { warehouse_id: warehouseId } : {}),
             });
 
             if (

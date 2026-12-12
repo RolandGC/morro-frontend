@@ -86,6 +86,11 @@ const data = {
           permission: "products.read",
         },
         {
+          title: "Stock de empresa",
+          url: "/inventory/stock",
+          permission: "warehouse-stock.read",
+        },
+        {
           title: "Marcas",
           url: "/inventory/brands",
           permission: "brands.read",

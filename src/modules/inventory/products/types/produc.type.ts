@@ -69,11 +69,13 @@ export interface ProductQueryParams {
     model?: string | undefined;
     brand_id?: string | undefined;
     category_id?: string | undefined;
+    warehouse_id?: string | undefined;
     unit_base?: string | undefined;
     regime?: regime | undefined;
     has_igv?: boolean | undefined;
     track_stock?: boolean | undefined;
     is_active?: boolean | undefined;
+    include_stock?: boolean | undefined;
     barcode?: string | undefined;
     order?: "asc" | "desc";
 }
