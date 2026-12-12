@@ -76,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const interval = window.setInterval(() => {
       void checkSession();
-    }, 30_000);
+    }, 3 * 60 * 1000);
 
     const handleFocus = () => void checkSession();
     const handleVisibility = () => {

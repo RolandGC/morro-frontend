@@ -23,7 +23,7 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] =
         header: "Proveedor",
     },
     {
-        accessorFn: (row) => row.companies.name,
+        accessorFn: (row) => row.companies.trade_name,
         id: "Empresa",
         header: "Empresa",
     },
@@ -32,12 +32,12 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] =
         id: "Estado",
         header: "Estado",
     },
-    /* {
-        accessorFn: (row) => row.model,
-        id: "model",
-        header: "Modelo",
-    },
     {
+        accessorFn: (row) => formatDate(row?.created_at),
+        id: "Fecha de compra",
+        header: "Fecha de compra",
+    },
+    /* {
         accessorFn: (row) => formatDate(row.created_at),
         id: "created_at",
         header: "Fecha de creación",
