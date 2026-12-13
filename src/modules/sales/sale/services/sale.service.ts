@@ -63,7 +63,9 @@ class SaleService {
         return response;
     }
     async getNoteById(id: string) {
-        const response = await apiClient.get(`${endpoints.ORDER_NOTE.GET_BY_ID}/${id}`);
+        const response = await apiClient.get(`${endpoints.ORDER_NOTE.GET_BY_ID}/${id}`, {
+            timeout: SALE_WRITE_TIMEOUT,
+        });
         return response;
     }
     async createTicket(ticket: TicketForm): Promise<AxiosResponse<unknown>> {
