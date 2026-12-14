@@ -8,7 +8,6 @@ import {
     flexRender,
     getCoreRowModel,
     getFilteredRowModel,
-    getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
 } from "@tanstack/react-table"
@@ -42,6 +41,33 @@ interface DataTableProps<TData, TValue> {
     totalRecords: number;
 }
 
+type PageItem = number | "ellipsis-start" | "ellipsis-end";
+
+function getPageItems(currentPage: number, totalPages: number): PageItem[] {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    const visiblePages = [...new Set([
+        1,
+        2,
+        currentPage,
+        totalPages - 1,
+        totalPages,
+    ])].sort((left, right) => left - right);
+
+    return visiblePages.reduce<PageItem[]>((items, page, index) => {
+        const previousPage = visiblePages[index - 1];
+
+        if (previousPage !== undefined && page - previousPage > 1) {
+            items.push(index === 1 ? "ellipsis-start" : "ellipsis-end");
+        }
+
+        items.push(page);
+        return items;
+    }, []);
+}
+
 export function SaleDataTable<TData, TValue>({
     columns,
     data,
@@ -62,11 +88,12 @@ export function SaleDataTable<TData, TValue>({
         data,
         columns,
         getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
         onSortingChange: setSorting,
         getSortedRowModel: getSortedRowModel(),
         onColumnFiltersChange: setColumnFilters,
         getFilteredRowModel: getFilteredRowModel(),
+        manualPagination: true,
+        pageCount: totalPages,
         onColumnVisibilityChange: setColumnVisibility,
         onRowSelectionChange: setRowSelection,
         state: {
@@ -80,6 +107,9 @@ export function SaleDataTable<TData, TValue>({
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const [customerSearch, setCustomerSearch] = useState("")
     const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null)
+    const currentPage = filter.page ?? 1;
+    const pageCount = Math.max(totalPages, 1);
+    const pageItems = getPageItems(currentPage, pageCount);
 
     const fetchCustomers = async () => {
         try {
@@ -292,33 +322,73 @@ export function SaleDataTable<TData, TValue>({
                     if (!isOpen) setSelectedSaleId(null)
                 }}
             />
-            <div className="flex items-center justify-end space-x-2 py-4">
-                <span className="mr-2 text-sm text-muted-foreground">
-                    Total: {totalRecords.toLocaleString("es-PE")} registros
-                </span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                        handleFilter("page", (filter.page ?? 1) - 1)
-                    }
-                    disabled={(filter.page ?? 1) <= 1}
-                >
-                    Anterior
-                </Button>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                        handleFilter(
-                            "page",
-                            (filter.page ?? 1) + 1
+            <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                    <span>
+                        Total: {totalRecords.toLocaleString("es-PE")} registros
+                    </span>
+                    <label className="flex items-center gap-2">
+                        <span>Por página</span>
+                        <select
+                            aria-label="Registros por página"
+                            className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                            value={filter.limit ?? 10}
+                            onChange={(event) => {
+                                handleFilter("limit", Number(event.target.value));
+                                handleFilter("page", 1);
+                            }}
+                        >
+                            <option value={10}>10</option>
+                            <option value={15}>15</option>
+                        </select>
+                    </label>
+                    <span>Página {currentPage} de {pageCount}</span>
+                </div>
+
+                <nav aria-label="Paginación de ventas" className="flex items-center gap-1">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleFilter("page", currentPage - 1)}
+                        disabled={currentPage <= 1}
+                    >
+                        Anterior
+                    </Button>
+                    {pageItems.map((pageItem, index) =>
+                        typeof pageItem === "number" ? (
+                            <Button
+                                key={pageItem}
+                                type="button"
+                                variant={pageItem === currentPage ? "default" : "outline"}
+                                size="icon"
+                                aria-label={`Ir a la página ${pageItem}`}
+                                aria-current={pageItem === currentPage ? "page" : undefined}
+                                onClick={() => handleFilter("page", pageItem)}
+                                className="size-9"
+                            >
+                                {pageItem}
+                            </Button>
+                        ) : (
+                            <span
+                                key={`${pageItem}-${index}`}
+                                aria-hidden="true"
+                                className="px-1 text-muted-foreground"
+                            >
+                                ...
+                            </span>
                         )
-                    }
-                    disabled={(filter.page ?? 1) >= totalPages}
-                >
-                    Siguiente
-                </Button>
+                    )}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleFilter("page", currentPage + 1)}
+                        disabled={currentPage >= pageCount}
+                    >
+                        Siguiente
+                    </Button>
+                </nav>
             </div>
         </div>
     )

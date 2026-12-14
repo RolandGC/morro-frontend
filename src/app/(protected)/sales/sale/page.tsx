@@ -85,6 +85,7 @@ export default function SalePage() {
     }, [
         saleFilter?.date_to,
         saleFilter?.page,
+        saleFilter?.limit,
         saleFilter?.customer_id,
         saleFilter?.status,
     ])
