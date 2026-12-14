@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { productService } from "@/modules/inventory/products/services/product.service";
 import { Product } from "@/modules/inventory/products/types/produc.type";
 import { ProductCard } from "@/modules/inventory/products/components/ProductCard";
-import { ProductSearchItem } from "@/modules/inventory/products/components/ProductListSell";
 import { SaleForm } from "@/modules/sales/sale/validators/saleSchema";
 import { useToast } from "@/hooks/useToast";
 import { Button } from "@/components/ui/button";
@@ -32,6 +31,7 @@ import {
     openCustomerDisplay,
     publishClear,
 } from "@/modules/sales/sale/services/customerDisplay.service";
+import { ProductSearchItem } from "@/modules/inventory/products/components/ProductListSell";
 
 export default function SaleAddPage() {
     const router = useRouter();
@@ -39,7 +39,7 @@ export default function SaleAddPage() {
     const { success, error } = useToast();
     const isEditing = useSaleStore((state) => state.isEditing);
 
-    const { fields, append, remove, insert } = useFieldArray<SaleForm, "items">({
+    const { fields, move, remove, insert } = useFieldArray<SaleForm, "items">({
         control,
         name: "items",
     });
@@ -53,6 +53,7 @@ export default function SaleAddPage() {
     const [searchProduct, setSearchProduct] = useState("");
     const [productResults, setProductResults] = useState<Product[]>([]);
     const [productLoading, setProductLoading] = useState(false);
+    const productSearchRequestRef = useRef(0);
 
     const { openCreate } = useCustomerStore()
     const [searchCustomer, setSearchCustomer] = useState("");
@@ -60,24 +61,14 @@ export default function SaleAddPage() {
     const [customerResults, setCustomerResults] = useState<Customer[]>([]);
     const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
 
-    const [productFilter, setProductFilter] = useState({
-        name: "",
-        model: "",
-        track_stock: undefined,
-        barcode: "",
-        is_active: true,
-        page: 1,
-        limit: 20,
-    });
-
-    const barcodeInputRef = useRef<HTMLInputElement>(null);
+    const productSearchInputRef = useRef<HTMLInputElement>(null);
     const [justAddedKey, setJustAddedKey] = useState<string | null>(null);
     const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 
     useEffect(() => {
         const focusBarcode = () => {
-            barcodeInputRef.current?.focus();
+            productSearchInputRef.current?.focus();
         };
         focusBarcode();
         const frame = requestAnimationFrame(focusBarcode);
@@ -96,7 +87,7 @@ export default function SaleAddPage() {
                 return;
             }
 
-            barcodeInputRef.current?.focus();
+            productSearchInputRef.current?.focus();
         };
 
         document.addEventListener("click", handleGlobalClick);
@@ -182,75 +173,76 @@ export default function SaleAddPage() {
         fetchMissingProducts();
     }, [items, products]);
 
-    const fetchProducts = async () => {
+    const fetchProducts = async (term: string, requestId: number) => {
         try {
-            setProductLoading(true);
-
             const companyId = getSelectedCompanyId();
             const warehouseId = getSelectedWarehouseId();
-            const response = await productService.getAll({
-                ...productFilter,
+
+            const scope = {
+                is_active: true,
+                page: 1,
+                limit: 20,
                 ...(companyId ? { company_id: companyId } : {}),
                 ...(warehouseId ? { warehouse_id: warehouseId } : {}),
-            });
+            };
 
-            if (response.status === 200) {
-                const newProducts: Product[] =
-                    response.data.data;
+            const [byName, byBarcode] = term
+                ? await Promise.all([
+                    productService.getAll({ ...scope, name: term }),
+                    productService.getAll({ ...scope, barcode: term }),
+                ])
+                : [
+                    await productService.getAll(scope),
+                ];
 
-                setProductResults(newProducts);
-                /* setProducts((prev) => {
-                    const map = new Map(
-                        prev.map((product) => [
-                            product.id,
-                            product,
-                        ])
-                    );
+            if (requestId !== productSearchRequestRef.current) return;
 
-                    newProducts.forEach((product) => {
-                        map.set(product.id, product);
-                    });
+            const matches = new Map<string, Product>();
 
-                    return Array.from(map.values());
-                }); */
-            } else {
-                console.error(
-                    "Error fetching products:",
-                    response.statusText
+            if (byName.status === 200) {
+                byName.data.data.forEach((product) =>
+                    matches.set(product.id, product)
                 );
             }
+
+            if (term && byBarcode?.status === 200) {
+                byBarcode.data.data.forEach((product) =>
+                    matches.set(product.id, product)
+                );
+            }
+
+            setProductResults([...matches.values()]);
         } catch (err) {
-            console.error(
-                "Error fetching products:",
-                err
-            );
+            console.error("Error fetching products:", err);
+
+            if (requestId === productSearchRequestRef.current) {
+                setProductResults([]);
+            }
         } finally {
-            setProductLoading(false);
+            if (requestId === productSearchRequestRef.current) {
+                setProductLoading(false);
+            }
         }
     };
 
     useEffect(() => {
-        if (productFilter.barcode) return;
+        const term = searchProduct.trim();
+
+        const requestId = ++productSearchRequestRef.current;
+
+        setProductLoading(true);
 
         const timeout = setTimeout(() => {
-            fetchProducts().catch((err) =>
-                console.error(err)
-            );
-        }, 300);
+            void fetchProducts(term, requestId);
+        }, term ? 300 : 0);
 
-        return () => clearTimeout(timeout);
-    }, [productFilter]);
+        return () => {
+            clearTimeout(timeout);
 
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            setProductFilter((prev) => ({
-                ...prev,
-                name: searchProduct,
-                page: 1,
-            }));
-        }, 300);
-
-        return () => clearTimeout(timeout);
+            if (productSearchRequestRef.current === requestId) {
+                productSearchRequestRef.current++;
+            }
+        };
     }, [searchProduct]);
 
     const getSelectedStockEntry = (product: Product) => {
@@ -282,10 +274,13 @@ export default function SaleAddPage() {
         return stock - quantityInCart;
     };
 
-    const handleSelectProduct = (product: Product) => {
-        const defaultUnit = getDefaultUnit(product);
+    const handleSelectProduct = (
+        product: Product,
+        barcodeUnit?: Product["product_units"][number]
+    ) => {
+        const selectedUnit = barcodeUnit ?? getDefaultUnit(product);
 
-        if (!defaultUnit) {
+        if (!selectedUnit) {
             error(`El producto ${product.name} no tiene unidades configuradas`);
             return;
         }
@@ -297,10 +292,10 @@ export default function SaleAddPage() {
         const existingIndex = currentItems.findIndex(
             (item) =>
                 item.product_id === product.id &&
-                item.product_unit_id === defaultUnit.id
+                item.product_unit_id === selectedUnit.id
         );
 
-        const conversionFactor = Number(defaultUnit.conversion_factor ?? 1);
+        const conversionFactor = Number(selectedUnit.conversion_factor ?? 1);
 
         if (existingIndex !== -1) {
             const currentQuantity = Number(
@@ -316,7 +311,9 @@ export default function SaleAddPage() {
                 }
             );
 
-            flashItem(`${product.id}-${defaultUnit.id}`);
+            if (existingIndex > 0) move(existingIndex, 0);
+
+            flashItem(`${product.id}-${selectedUnit.id}`);
             success(`${product.name} agregado al carrito`);
             return;
         }
@@ -326,9 +323,9 @@ export default function SaleAddPage() {
             return [...prev, product];
         });
 
-        append({
+        insert(0, {
             product_id: product.id,
-            product_unit_id: defaultUnit.id,
+            product_unit_id: selectedUnit.id,
             quantity: 1,
             unit_quantity: conversionFactor,
             unit_price: product.unit_price ?? 0,
@@ -337,7 +334,7 @@ export default function SaleAddPage() {
             is_bonus: false,
         });
 
-        flashItem(`${product.id}-${defaultUnit.id}`);
+        flashItem(`${product.id}-${selectedUnit.id}`);
         success(`${product.name} agregado al carrito`);
     };
 
@@ -426,21 +423,22 @@ export default function SaleAddPage() {
     );
 
 
-    const handleBarcodeSearch = async () => {
-        const barcode = productFilter.barcode.trim();
+    const handleBarcodeSearch = async (value: string) => {
+        const barcode = value.trim();
         if (!barcode) return;
 
-        try {
-            setProductLoading(true);
+        const requestId = ++productSearchRequestRef.current;
+        setProductLoading(true);
 
+        try {
             const companyId = getSelectedCompanyId();
             const warehouseId = getSelectedWarehouseId();
             const response = await productService.getAll({
-                ...productFilter,
                 barcode,
                 name: "",
+                is_active: true,
                 page: 1,
-                limit: 1,
+                limit: 50,
                 ...(companyId ? { company_id: companyId } : {}),
                 ...(warehouseId ? { warehouse_id: warehouseId } : {}),
             });
@@ -454,72 +452,25 @@ export default function SaleAddPage() {
                 return;
             }
 
-            const product: Product = response.data.data[0];
+            const exactMatch = response.data.data
+                .map((product) => ({
+                    product,
+                    unit: product.product_units?.find(
+                        (unit) => String(unit.barcode ?? "").trim() === barcode
+                    ),
+                }))
+                .find((match) => match.unit);
 
-            const selectedUnit = product.product_units?.find(
-                (unit) => unit.barcode === barcode
-            );
-
-            if (!selectedUnit) {
+            if (!exactMatch?.unit) {
                 error(
                     `No se encontró la unidad asociada al código ${barcode}`
                 );
                 return;
             }
 
-            const conversionFactor = Number(
-                selectedUnit.conversion_factor ?? 1
-            );
-
-            const currentItems = getValues("items") ?? [];
-
-            useCustomerDisplayStore.getState().cacheProduct(product);
-
-            setProducts((prev) => {
-                if (prev.some((p) => p.id === product.id)) {
-                    return prev;
-                }
-
-                return [...prev, product];
-            });
-
-            const existingIndex = currentItems.findIndex(
-                (item) =>
-                    item.product_id === product.id &&
-                    item.product_unit_id === selectedUnit.id
-            );
-
-            if (existingIndex !== -1) {
-                const currentQuantity = Number(
-                    currentItems[existingIndex]?.quantity ?? 0
-                );
-
-                setValue(
-                    `items.${existingIndex}.quantity`,
-                    currentQuantity + 1,
-                    {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                    }
-                );
-            } else {
-                append({
-                    product_id: product.id,
-                    product_unit_id: selectedUnit.id,
-                    quantity: 1,
-                    unit_quantity: conversionFactor,
-                    unit_price: product.unit_price ?? 0,
-                    igv_amount: 0,
-                    subtotal: 0,
-                    is_bonus: false,
-                });
-            }
-
-            flashItem(`${product.id}-${selectedUnit.id}`);
-
-            success(
-                `${product.name} - ${selectedUnit.name} agregado al carrito`
-            );
+            handleSelectProduct(exactMatch.product, exactMatch.unit);
+            setSearchProduct("");
+            setProductResults([]);
         } catch (err) {
             console.error(
                 "Error buscando producto por código de barras:",
@@ -528,16 +479,12 @@ export default function SaleAddPage() {
 
             error("Ocurrió un error al buscar el producto");
         } finally {
-            setProductLoading(false);
-
-            setProductFilter((prev) => ({
-                ...prev,
-                barcode: "",
-            }));
-
-            requestAnimationFrame(() => {
-                barcodeInputRef.current?.focus();
-            });
+            if (requestId === productSearchRequestRef.current) {
+                setProductLoading(false);
+                setSearchProduct("");
+                setProductResults([]);
+                requestAnimationFrame(() => productSearchInputRef.current?.focus());
+            }
         }
     };
 
@@ -657,7 +604,7 @@ export default function SaleAddPage() {
                     </Button>
                 }
             />
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] lg:items-start xl:gap-5">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(400px,1fr)] lg:items-start xl:gap-5">
                 <SectionCard
                     icon={Package}
                     title="Catálogo"
@@ -674,54 +621,23 @@ export default function SaleAddPage() {
                     }
                     bodyClassName="gap-3"
                 >
-                    <div className="grid gap-2 sm:grid-cols-2">
-                        <div>
-                            <label
-                                htmlFor="sale-barcode"
-                                className="mb-1 block text-xs font-medium text-muted-foreground"
-                            >
-                                Código de barras
-                            </label>
-                            <SearchField
-                                ref={barcodeInputRef}
-                                id="sale-barcode"
-                                icon={ScanBarcode}
-                                placeholder="Escanear código..."
-                                hint="Enter"
-                                autoComplete="off"
-                                value={productFilter.barcode}
-                                onChange={(e) =>
-                                    setProductFilter((prev) => ({
-                                        ...prev,
-                                        barcode: e.target.value,
-                                    }))
+                    <div className="grid gap-1 sm:grid-cols-1">
+                        <SearchField
+                            ref={productSearchInputRef}
+                            id="sale-product-search"
+                            icon={ScanBarcode}
+                            placeholder="Escanea un código, buscar por nombre, marca o modelo..."
+                            autoComplete="off"
+                            value={searchProduct}
+                            
+                            onChange={(event) => setSearchProduct(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    void handleBarcodeSearch(searchProduct);
                                 }
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        handleBarcodeSearch();
-                                    }
-                                }}
-                            />
-                        </div>
-                        <div>
-                            <label
-                                htmlFor="sale-product-search"
-                                className="mb-1 block text-xs font-medium text-muted-foreground"
-                            >
-                                Buscar por nombre
-                            </label>
-                            <SearchField
-                                id="sale-product-search"
-                                icon={Search}
-                                placeholder="Nombre o modelo..."
-                                autoComplete="off"
-                                value={searchProduct}
-                                onChange={(e) =>
-                                    setSearchProduct(e.target.value)
-                                }
-                            />
-                        </div>
+                            }}
+                        />
                     </div>
                     <div className="max-h-[calc(100vh-23rem)] min-h-64 space-y-2 overflow-y-auto pr-1 scrollbar-slim">
                         {productLoading ? (
