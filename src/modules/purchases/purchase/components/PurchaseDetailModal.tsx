@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CalendarClock, ReceiptText, UserRound } from "lucide-react";
+import { AlertCircle, CalendarClock, Printer, ReceiptText, UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Spinner } from "@/components/Spinner";
 import { useToast } from "@/hooks/useToast";
 import { purchaseService } from "../services/purchase.service";
 import { PurchaseDetail, PurchaseItem } from "../types/purchase.types";
-import { translatePurchaseStatus } from "../utils";
+import { openBase64Pdf, translatePurchaseStatus } from "../utils";
 
 function formatAmount(value: number | string | null | undefined, currency?: string) {
   const amount = Number(value);
@@ -76,6 +76,7 @@ export default function PurchaseDetailModal({
   const { notify } = useToast();
   const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
   const [loading, setLoading] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
   const loadPurchase = async (id: string) => {
@@ -104,6 +105,28 @@ export default function PurchaseDetailModal({
     }
   }, [purchaseId]);
 
+  const handlePrint = async () => {
+    if (!purchaseId) return;
+
+    setPrinting(true);
+    try {
+      const response = await purchaseService.getReceipt(purchaseId);
+      const base64 = response.data?.base64;
+
+      if (!base64) {
+        throw new Error("No se recibió el comprobante.");
+      }
+
+      openBase64Pdf(base64);
+      notify("Comprobante generado correctamente", "success", 3000);
+    } catch (error) {
+      console.error("Error al generar el comprobante de compra:", error);
+      notify("No se pudo generar el comprobante de compra", "error", 3000);
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   const currency = purchase?.currencies?.code ?? "PEN";
   const lineItems = purchase?.purchase_items ?? [];
   const subtotal = Number(purchase?.total_base ?? 0);
@@ -122,11 +145,20 @@ export default function PurchaseDetailModal({
   return (
     <Dialog open={purchaseId !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 pr-8 text-xl font-bold">
+        <DialogHeader className="flex flex-row items-center justify-between gap-3 pr-8">
+          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
             <ReceiptText className="size-5 text-primary" />
             Detalle de compra
           </DialogTitle>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handlePrint}
+            disabled={!purchaseId || printing}
+          >
+            <Printer className="size-3.5" />
+            {printing ? "Generando..." : "Imprimir comprobante"}
+          </Button>
         </DialogHeader>
 
         {loading ? (

@@ -104,6 +104,7 @@ export const endpoints = {
         GET_BY_ID: `${baseUrl}/purchases`,
         COMPLETE: (id: string) => `${baseUrl}/purchases/${id}/complete`,
         CANCEL: (id: string) => `${baseUrl}/purchases/${id}/cancel`,
+        RECEIPT: (id: string) => `${baseUrl}/purchases/${id}/receipt`,
     },
     WAREHOUSE_STOCK: {
         GET_ALL: `${baseUrl}/warehouse-stock`,

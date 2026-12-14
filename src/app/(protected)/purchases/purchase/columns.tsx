@@ -1,7 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Pencil, Trash2, CircleCheck } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Pencil, Trash2, CircleCheck, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -9,7 +9,7 @@ import { formatDate } from "@/hooks/dateFormat"
 import { useToast } from "@/hooks/useToast"
 import Swal from "sweetalert2"
 import { Purchase } from "@/modules/purchases/purchase/types/purchase.types"
-import { translatePurchaseStatus } from "@/modules/purchases/purchase/utils"
+import { openBase64Pdf, translatePurchaseStatus } from "@/modules/purchases/purchase/utils"
 import { purchaseService } from "@/modules/purchases/purchase/services/purchase.service"
 
 interface ColumnsProps {
@@ -148,8 +148,39 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] =
                 }
             };
 
+            const handlePrint = async () => {
+                try {
+                    const response = await purchaseService.getReceipt(purchase.id);
+                    const base64 = response.data?.base64;
+
+                    if (!base64) {
+                        throw new Error("No se recibió el comprobante.");
+                    }
+
+                    openBase64Pdf(base64);
+                    notify("Comprobante generado correctamente", "success", 3000);
+                } catch (error) {
+                    console.error("Error al generar el comprobante de compra:", error);
+                    await Swal.fire({
+                        title: "Error",
+                        text: "No se pudo generar el comprobante de compra.",
+                        icon: "error",
+                    });
+                    notify("Error al generar el comprobante de compra", "error", 3000);
+                }
+            };
+
             return (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        variant="ghost"
+                        onClick={handlePrint}
+                        className="bg-blue-700 text-white hover:bg-blue-800 hover:text-white text-xs"
+                        title="Imprimir comprobante de compra"
+                    >
+                        <Printer className="mr-1 size-3.5" />
+                        Imprimir comprobante
+                    </Button>
                     <Button
                         variant="ghost"
                         onClick={handleConfirm}

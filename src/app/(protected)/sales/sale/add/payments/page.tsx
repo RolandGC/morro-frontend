@@ -715,7 +715,7 @@ export default function PagoStep() {
                 open={successDialogOpen}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setSuccessDialogOpen(false);
+                        handleCloseSuccessDialog();
                     }
                 }}
             >
