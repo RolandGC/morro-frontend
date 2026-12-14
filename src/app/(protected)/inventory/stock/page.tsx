@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Boxes, Search } from "lucide-react";
 
@@ -57,6 +57,7 @@ export default function CompanyStockPage() {
                 warehouse_id: warehouseId,
                 page,
                 limit,
+                search: search.trim() || undefined,
             });
             setRows(response.data.data);
             setMeta(response.data.meta);
@@ -66,7 +67,7 @@ export default function CompanyStockPage() {
         } finally {
             setLoading(false);
         }
-    }, [companyId, warehouseId, page]);
+    }, [companyId, warehouseId, page, search]);
 
     useEffect(() => {
         if (!companyId) return;
@@ -90,20 +91,10 @@ export default function CompanyStockPage() {
     useEffect(() => {
         const timer = setTimeout(() => {
             void fetchData();
-        }, 0);
+        }, 2000);
 
         return () => clearTimeout(timer);
     }, [fetchData]);
-
-    const filteredRows = useMemo(() => {
-        const term = search.trim().toLowerCase();
-        if (!term) return rows;
-        return rows.filter((row) => {
-            const name = row.products?.name?.toLowerCase() ?? "";
-            const model = row.products?.model?.toLowerCase() ?? "";
-            return name.includes(term) || model.includes(term);
-        });
-    }, [rows, search]);
 
     if (routeLoading) {
         return <div className="container mx-auto px-4 py-4"><Spinner /></div>;
@@ -156,8 +147,11 @@ export default function CompanyStockPage() {
                         <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Filtrar en la página por producto o modelo"
+                            onChange={(event) => {
+                                setSearch(event.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="Buscar por producto, modelo, marca o categoría..."
                             className="pl-8"
                         />
                     </div>
@@ -181,14 +175,14 @@ export default function CompanyStockPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredRows.length === 0 ? (
+                                {rows.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                                            No hay registros de stock para este almacén.
+                                            No se encontraron registros de stock.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    filteredRows.map((row) => (
+                                    rows.map((row) => (
                                         <TableRow key={row.id}>
                                             <TableCell className="font-medium">
                                                 {row.products?.name ?? "Producto"}

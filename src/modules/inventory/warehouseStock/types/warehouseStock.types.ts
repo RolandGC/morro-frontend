@@ -24,5 +24,6 @@ export interface WarehouseStockQueryParams {
     company_id?: string;
     warehouse_id?: string;
     product_id?: string;
+    search?: string;
     low_stock?: boolean;
 }
