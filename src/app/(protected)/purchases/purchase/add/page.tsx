@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Controller, FieldError, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import InputText from "@/components/InputText";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import SimpleSelector from "@/components/SimpleSelector";
@@ -21,7 +21,7 @@ import { supplierService } from "@/modules/purchases/suppliers/services/supplier
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { purchaseService } from "@/modules/purchases/purchase/services/purchase.service";
 import { useRouter } from "next/navigation";
-import InputSearch from "@/components/InputSearch";
+import ProductSelector from "@/modules/inventory/products/components/ProductSelector";
 
 interface PurchaseFormProps {
     onSuccess?: () => void;
@@ -33,19 +33,9 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
     const [currency, setCurrency] = useState<Currency[]>([])
     const [productUnits, setProductUnits] = useState<Record<number, ProductUnit[]>>({});
     const [openProduct, setOpenProduct] = useState(false);
-    const [searchProduct, setSearchProduct] = useState<Record<number, string>>({});
-    const [productLoading, setProductLoading] = useState(false);
-    const [productResults, setProductResults] = useState<Product[]>([]);
     const [selectedProducts, setSelectedProducts] = useState<Record<number, Product>>({});
-    const [searchBarcode, setSearchBarcode] = useState("");
-    const [productFilter, setProductFilter] = useState({
-        name: "",
-        track_stock: undefined,
-        barcode: "",
-        is_active: true,
-        page: 1,
-        limit: 50,
-    });
+    const [editingIndex, setEditingIndex] = useState<number | null>(null);
+    const productInputRef = useRef<HTMLInputElement | null>(null);
 
     const router = useRouter();
     const defaultValues: PurchaseForm = {
@@ -113,7 +103,8 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
 
     const loadProductUnits = async (
         productId: string,
-        index: number
+        index: number,
+        selectDefault = false
     ) => {
         try {
             const response = await productUnitService.getAll(productId);
@@ -127,10 +118,14 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                     [index]: units,
                 }));
 
-                if (units.length === 1) {
+                if (selectDefault) {
+                    const defaultUnit =
+                        units.find((unit) => unit.is_default) ?? units[0];
+
                     setValue(
                         `items.${index}.product_unit_id`,
-                        units[0].id
+                        defaultUnit?.id ?? "",
+                        { shouldDirty: true, shouldValidate: true }
                     );
                 }
             }
@@ -151,6 +146,16 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
             resetForm(defaultValues);
         }
     }, [purchase, isEditing, resetForm]);
+
+    useEffect(() => {
+        if (!openProduct || editingIndex === null) return;
+
+        const frame = requestAnimationFrame(() => {
+            productInputRef.current?.focus();
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [openProduct, editingIndex]);
 
     const onSubmit = async (data: PurchaseData) => {
         console.log("FORMULARIO COMPLETO:", data);
@@ -240,8 +245,6 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
         }
     };
 
-    const [editingIndex, setEditingIndex] = useState<number | null>(null);
-
     const handleAddProduct = () => {
         const newIndex = fields.length;
 
@@ -255,11 +258,6 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
             lot_number: "",
             expiry_date: "",
         });
-
-        setSearchProduct((prev) => ({
-            ...prev,
-            [newIndex]: "",
-        }));
 
         setEditingIndex(newIndex);
         setOpenProduct(true);
@@ -297,119 +295,37 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
 
     const handleEdit = async (index: number) => {
         setEditingIndex(index);
+        setOpenProduct(true);
 
         const item = getValues(`items.${index}`);
 
         if (item?.product_id) {
-            const product = productResults.find(
-                (p) => p.id === item.product_id
-            );
+            try {
+                const response = await productService.getById(item.product_id);
+                if (response.status !== 200) {
+                    throw new Error("No se pudo obtener el producto");
+                }
 
-            if (product) {
                 setSelectedProducts((prev) => ({
                     ...prev,
-                    [index]: product,
+                    [index]: response.data,
                 }));
-
-                setSearchProduct((prev) => ({
-                    ...prev,
-                    [index]: product.name,
-                }));
+            } catch (error) {
+                console.error("Error cargando el producto de la compra:", error);
+                showToast("No se pudo cargar el producto seleccionado", "error");
             }
 
             await loadProductUnits(item.product_id, index);
         }
-
-        setOpenProduct(true);
     };
 
-
-    const fetchProducts = async () => {
-        try {
-            setProductLoading(true);
-
-            const response = await productService.getAll(productFilter);
-
-            if (response.status === 200) {
-                setProductResults(response.data.data);
-            } else {
-                console.error(
-                    "Error fetching products:",
-                    response.statusText
-                );
-            }
-        } catch (error) {
-            console.error("Error fetching products:", error);
-        } finally {
-            setProductLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchProducts();
-    }, [productFilter]);
-
-    useEffect(() => {
+    const handleProductSelect = (product: Product) => {
         if (editingIndex === null) return;
+        const index = editingIndex;
 
-        const search = searchProduct[editingIndex] ?? "";
-
-        const timeout = setTimeout(() => {
-            setProductFilter((prev) => ({
-                ...prev,
-                name: search,
-                page: 1,
-            }));
-        }, 300);
-
-        return () => clearTimeout(timeout);
-    }, [searchProduct, editingIndex]);
-
-    useEffect(() => {
-        if (editingIndex === null) return;
-
-        const barcode = searchBarcode.trim();
-
-        if (!barcode) return;
-
-        const timeout = setTimeout(() => {
-            setProductFilter((prev) => ({
-                ...prev,
-                name: "",
-                barcode,
-                page: 1,
-            }));
-        }, 300);
-
-        return () => clearTimeout(timeout);
-    }, [searchBarcode, editingIndex]);
-
-    useEffect(() => {
-        if (editingIndex === null) return;
-
-        const search = searchProduct[editingIndex] ?? "";
-
-        const timeout = setTimeout(() => {
-            setProductFilter((prev) => ({
-                ...prev,
-                name: search,
-                barcode: "",
-                page: 1,
-            }));
-        }, 300);
-
-        return () => clearTimeout(timeout);
-    }, [searchProduct, editingIndex]);
-
-    const selectProduct = (product: Product, index: number) => {
         setSelectedProducts((prev) => ({
             ...prev,
             [index]: product,
-        }));
-
-        setSearchProduct((prev) => ({
-            ...prev,
-            [index]: `${product.name} ${product.model ?? ""}`.trim(),
         }));
 
         setValue(`items.${index}.product_id`, product.id, {
@@ -422,7 +338,31 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
             shouldDirty: true,
         });
 
-        loadProductUnits(product.id, index);
+        void loadProductUnits(product.id, index, true);
+    };
+
+    const handleClearProduct = () => {
+        if (editingIndex === null) return;
+        const index = editingIndex;
+
+        setSelectedProducts((prev) => {
+            const next = { ...prev };
+            delete next[index];
+            return next;
+        });
+
+        setValue(`items.${index}.product_id`, "", {
+            shouldValidate: true,
+            shouldDirty: true,
+        });
+        setValue(`items.${index}.product_unit_id`, "", {
+            shouldValidate: true,
+            shouldDirty: true,
+        });
+        setProductUnits((prev) => ({
+            ...prev,
+            [index]: [],
+        }));
     };
 
     return (
@@ -572,87 +512,16 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                         {editingIndex !== null && (
                             <div className="border rounded-lg p-4 bg-white space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <InputSearch
-                                        label="Código de barras"
-                                        placeholder="Escanear y seleccionar producto..."
-                                        value={searchBarcode}
-                                        onChange={(value) => {
-                                            setSearchBarcode(value);
+                                    <ProductSelector
+                                        label={`Producto ${editingIndex + 1}`}
+                                        value={items?.[editingIndex]?.product_id}
+                                        selectedProduct={selectedProducts[editingIndex]}
+                                        inputRef={(input) => {
+                                            productInputRef.current = input;
                                         }}
-                                        onSelect={(result) => {
-                                            const product = productResults.find(
-                                                (p) => p.id === result.id
-                                            );
-
-                                            if (product && editingIndex !== null) {
-                                                selectProduct(product, editingIndex);
-                                                setSearchBarcode("");
-                                            }
-                                        }}
-                                        results={productResults.map((product) => ({
-                                            id: product.id,
-                                            label: `${product.name} - ${product.model ?? ""}`,
-                                        }))}
-                                    />
-                                    <InputSearch
-                                        label="Producto"
-                                        placeholder="Buscar producto por nombre, marca o modelo..."
-                                        value={
-                                            editingIndex !== null
-                                                ? searchProduct[editingIndex] ?? ""
-                                                : ""
-                                        }
-                                        onChange={(value) => {
-                                            if (editingIndex === null) return;
-
-                                            setSearchProduct((prev) => ({
-                                                ...prev,
-                                                [editingIndex]: value,
-                                            }));
-                                        }}
-                                        results={productResults.map((product) => ({
-                                            id: product.id,
-                                            label: `${product.name} ${product?.brands?.name ?? ""} ${product?.model}`,
-                                        }))}
-                                        onSelect={(product) => {
-                                            if (editingIndex === null) return;
-
-                                            const index = editingIndex;
-
-                                            setSearchProduct((prev) => ({
-                                                ...prev,
-                                                [index]: product.label,
-                                            }));
-
-                                            const selectedProduct = productResults.find(
-                                                (p) => p.id === product.id
-                                            );
-
-                                            if (selectedProduct) {
-                                                setSelectedProducts((prev) => ({
-                                                    ...prev,
-                                                    [index]: selectedProduct,
-                                                }));
-                                            }
-
-                                            setValue(
-                                                `items.${index}.product_id`,
-                                                product.id,
-                                                {
-                                                    shouldValidate: true,
-                                                    shouldDirty: true,
-                                                }
-                                            );
-                                            setValue(
-                                                `items.${index}.product_unit_id`,
-                                                "",
-                                                {
-                                                    shouldValidate: true,
-                                                    shouldDirty: true,
-                                                }
-                                            );
-                                            loadProductUnits(product.id, index);
-                                        }}
+                                        error={errors.items?.[editingIndex]?.product_id}
+                                        onSelect={handleProductSelect}
+                                        onClear={handleClearProduct}
                                     />
                                     <Controller
                                         control={control}

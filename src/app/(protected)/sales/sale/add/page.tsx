@@ -67,7 +67,7 @@ export default function SaleAddPage() {
         barcode: "",
         is_active: true,
         page: 1,
-        limit: 6,
+        limit: 20,
     });
 
     const barcodeInputRef = useRef<HTMLInputElement>(null);
