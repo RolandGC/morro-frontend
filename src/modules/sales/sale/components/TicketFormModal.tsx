@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { saleService } from "../services/sale.service";
 import { TicketForm } from "../validators/saleSchema";
-import { ArrowLeft, ArrowLeftRight, CheckCircle2, Download, Eye, FileText, Loader2, Lock, } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, CheckCircle2, Download, Eye, FileText, Loader2, Lock, Plus, } from "lucide-react";
 import { IssuedDocument, SaleDetail } from "../types/sale.types";
 import { regime, sale_status } from "@/types/types";
 import Swal from "sweetalert2";
 import { Customer } from "../../customers/types/customer.type";
 import CustomerSelector from "../../customers/components/CustomerSelector";
+import { useCustomerStore } from "../../customers/store/customer.store";
+import CustomerFormModal from "../../customers/components/CustomerFormModal";
 interface TicketFormModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -82,6 +84,11 @@ export default function TicketFormModal({
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const [view, setView] = useState<ModalView>("form");
     const [submittingEmission, setSubmittingEmission] = useState(false);
+    const { openCreate } = useCustomerStore();
+
+    const handleOpenCreateCustomer = () => {
+        openCreate();
+    };
 
     const {
         register,
@@ -726,13 +733,27 @@ export default function TicketFormModal({
                                     </div>
                                 )}
 
-                            {changingCustomer && (
-                                <CustomerSelector
-                                    currentCustomerId={selectedCustomer?.id}
-                                    onSelect={handleCustomerChange}
-                                    onCancel={handleCancelCustomerChange}
-                                />
-                            )}
+                                    {changingCustomer && (
+                                        <div className="space-y-3">
+                                            <CustomerSelector
+                                                currentCustomerId={selectedCustomer?.id}
+                                                onSelect={handleCustomerChange}
+                                                onCancel={handleCancelCustomerChange}
+                                            />
+
+                                            <div className="flex justify-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="w-full sm:w-auto"
+                                                    onClick={handleOpenCreateCustomer}
+                                                >
+                                                    <Plus className="mr-2 h-4 w-4" />
+                                                    Agregar nuevo cliente
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )}
 
                             <div>
                                 <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -939,6 +960,12 @@ export default function TicketFormModal({
                     </div>
                 )}
             </DialogContent>
+            <CustomerFormModal
+                fetchData={async () => { }}
+                onSuccess={(customer) => {
+                    handleCustomerChange(customer);
+                }}
+            />
         </Dialog>
     );
 }
