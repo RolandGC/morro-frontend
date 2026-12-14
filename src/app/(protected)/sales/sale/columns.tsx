@@ -282,7 +282,9 @@ function SaleActions({
   const isCancellationPending =
     sale.status === sale_status.cancellation_pending;
   const canEmit =
-    sale.status === sale_status.paid || sale.status === sale_status.delivered;
+    sale.status === sale_status.pending ||
+    sale.status === sale_status.paid ||
+    sale.status === sale_status.delivered;
 
   return (
     <>

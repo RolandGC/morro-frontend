@@ -8,7 +8,8 @@ import { saleService } from "../services/sale.service";
 import { TicketForm } from "../validators/saleSchema";
 import { ArrowLeft, ArrowLeftRight, CheckCircle2, Download, Eye, FileText, Loader2, Lock, } from "lucide-react";
 import { IssuedDocument, SaleDetail } from "../types/sale.types";
-import { regime } from "@/types/types";
+import { regime, sale_status } from "@/types/types";
+import Swal from "sweetalert2";
 import { Customer } from "../../customers/types/customer.type";
 import CustomerSelector from "../../customers/components/CustomerSelector";
 interface TicketFormModalProps {
@@ -80,6 +81,7 @@ export default function TicketFormModal({
     const [changingCustomer, setChangingCustomer] = useState(false);
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
     const [view, setView] = useState<ModalView>("form");
+    const [submittingEmission, setSubmittingEmission] = useState(false);
 
     const {
         register,
@@ -255,7 +257,68 @@ export default function TicketFormModal({
     };
 
     const onSubmit = async (payload: TicketForm) => {
+        let saleConfirmedNow = false;
+        setSubmittingEmission(true);
+
         try {
+            const saleIdForEmission = sale?.id ?? payload.sale_id;
+            if (!saleIdForEmission) {
+                throw new Error("No se encontró la venta para emitir la boleta");
+            }
+
+            if (sale?.status === sale_status.pending) {
+                const confirmation = await Swal.fire({
+                    title: "Confirmar venta y emitir boleta",
+                    text: "Para emitir la boleta se confirmará automáticamente la venta. Una vez confirmada, ya no podrá editarse.",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "Sí, confirmar y emitir",
+                    cancelButtonText: "Cancelar",
+                    reverseButtons: true,
+                    customClass: {
+                        confirmButton:
+                            "bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2 rounded-lg ml-2",
+                        cancelButton:
+                            "bg-gray-500 hover:bg-gray-600 text-white font-medium px-4 py-2 rounded-lg mr-2",
+                    },
+                    buttonsStyling: false,
+                });
+
+                if (!confirmation.isConfirmed) return;
+
+                try {
+                    const completeResponse =
+                        await saleService.complete(saleIdForEmission);
+                    saleConfirmedNow = true;
+                    if (completeResponse.data?.status) {
+                        setSale(completeResponse.data as SaleDetail);
+                    } else {
+                        setSale((current) =>
+                            current
+                                ? { ...current, status: sale_status.paid }
+                                : current
+                        );
+                    }
+                } catch (confirmationError) {
+                    const refreshed = await saleService
+                        .getById(saleIdForEmission)
+                        .catch(() => null);
+                    const refreshedSale = refreshed?.data as
+                        | SaleDetail
+                        | undefined;
+
+                    if (
+                        refreshedSale &&
+                        (refreshedSale.status === sale_status.paid ||
+                            refreshedSale.status === sale_status.delivered)
+                    ) {
+                        saleConfirmedNow = true;
+                        setSale(refreshedSale);
+                    } else {
+                        throw confirmationError;
+                    }
+                }
+            }
 
             const { customer_id, is_anonymous, ...ticketData } = payload;
             const hardcodedPayload = {
@@ -268,7 +331,7 @@ export default function TicketFormModal({
                 document_type: "boleta" as const,
             };
 
-            const response = await saleService.createTicket(hardcodedPayload)
+            const response = await saleService.createTicket(hardcodedPayload);
             //const response = await saleService.createTicket(payload);
 
             if (response.status !== 200 && response.status !== 201)
@@ -298,7 +361,27 @@ export default function TicketFormModal({
             onSuccess?.();
         } catch (error) {
             console.error("Error al emitir la boleta:", error);
-            notify("Error al emitir la boleta", "error");
+            const requestError = error as {
+                response?: { data?: { message?: string | string[] } };
+                message?: string;
+            };
+            const rawMessage =
+                requestError.response?.data?.message ?? requestError.message;
+            const message = Array.isArray(rawMessage)
+                ? rawMessage.join(" ")
+                : rawMessage;
+
+            notify(
+                saleConfirmedNow
+                    ? `La venta fue confirmada, pero no se pudo emitir la boleta: ${
+                          message ?? "error desconocido"
+                      }`
+                    : message ?? "Error al emitir la boleta",
+                "error",
+                5000
+            );
+        } finally {
+            setSubmittingEmission(false);
         }
     };
 
@@ -352,7 +435,18 @@ export default function TicketFormModal({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg lg:max-w-3xl">
+            <DialogContent
+                className="max-h-[90vh] overflow-y-auto sm:max-w-lg lg:max-w-3xl"
+                onInteractOutside={(event) => {
+                    if (submittingEmission) event.preventDefault();
+                }}
+                onFocusOutside={(event) => {
+                    if (submittingEmission) event.preventDefault();
+                }}
+                onEscapeKeyDown={(event) => {
+                    if (submittingEmission) event.preventDefault();
+                }}
+            >
                 <DialogHeader>
                     <DialogTitle className="text-2xl font-bold">
                         {view === "issued" ? "Boleta emitida" : "Emitir boleta"}

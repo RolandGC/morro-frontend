@@ -312,6 +312,11 @@ export default function PagoStep() {
     const [ticketOpen, setTicketOpen] = useState(false);
     const [createdSale, setCreatedSale] = useState<CreatedSale | null>(null);
 
+    const openTicketModal = () => {
+        setTicketOpen(true);
+        setSuccessDialogOpen(false);
+    };
+
     const totalToPay = items.reduce((total, item) => {
         const quantity = Number(item.quantity ?? 0);
         const unitPrice = Number(item.unit_price ?? 0);
@@ -691,10 +696,10 @@ export default function PagoStep() {
                 open={ticketOpen}
                 onOpenChange={(next) => {
                     if (!next) {
-                        close();
+                        setTicketOpen(false);
                     }
                 }}
-                sale={createdSale}
+                saleId={createdSale?.id}
                 onSuccess={() => {
                     setSuccessDialogOpen(false);
                 }}
@@ -710,7 +715,7 @@ export default function PagoStep() {
                 open={successDialogOpen}
                 onOpenChange={(open) => {
                     if (!open) {
-                        handleCloseSuccessDialog();
+                        setSuccessDialogOpen(false);
                     }
                 }}
             >
@@ -737,7 +742,7 @@ export default function PagoStep() {
 
                                     <p className="text-sm text-muted-foreground">
                                         {createdSale?.status === sale_status.pending
-                                            ? "La venta quedó pendiente. Revísala y confírmala desde Ventas."
+                                            ? "La venta quedó pendiente. Puedes confirmarla o emitir la boleta desde aquí."
                                             : "La venta se registró correctamente."}
                                     </p>
                                 </div>
@@ -758,18 +763,13 @@ export default function PagoStep() {
                                 </Button>
                             )}
 
-                            {createdSale?.status !== sale_status.pending && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setTicketOpen(true);
-                                        setSuccessDialogOpen(false);
-                                    }}
-                                    className="w-full"
-                                >
-                                    Emitir boleta
-                                </Button>
-                            )}
+                            <Button
+                                variant="outline"
+                                onClick={openTicketModal}
+                                className="w-full"
+                            >
+                                Emitir boleta
+                            </Button>
 
                             <Button
                                 variant="ghost"
