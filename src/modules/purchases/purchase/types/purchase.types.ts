@@ -39,6 +39,9 @@ export interface Purchase {
   created_by: string;
   status: purchase_status;
   reference_doc: string;
+  series?: string | null;
+  number?: number | null;
+  purchase_series_id?: string | null;
   total: string;
   total_base: string;
   purchase_date: string;
@@ -111,6 +114,9 @@ export interface PurchaseDetail {
   created_by: string;
   status: purchase_status;
   reference_doc: string | null;
+  series?: string | null;
+  number?: number | null;
+  purchase_series_id?: string | null;
   total: string;
   total_base: string;
   purchase_date: string;

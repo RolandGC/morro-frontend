@@ -44,6 +44,11 @@ export const purchaseSchema = z.object({
     .optional()
     .or(z.literal("")),
 
+  purchase_series_id: z
+    .uuid("Debe seleccionar una serie válida")
+    .optional()
+    .or(z.literal("")),
+
   purchase_date: z.string().date("Ingrese una fecha válida"),
 
   items: z

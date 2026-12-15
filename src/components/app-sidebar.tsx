@@ -72,6 +72,11 @@ const data = {
           url: "/purchases/suppliers",
           permission: "suppliers.read",
         },
+        {
+          title: "Series de compra",
+          url: "/purchases/purchase-series",
+          permission: "purchases.read",
+        },
       ],
     },
 

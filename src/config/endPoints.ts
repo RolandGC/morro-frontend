@@ -96,6 +96,13 @@ export const endpoints = {
         DELETE: `${baseUrl}/suppliers`,
         GET_BY_ID: `${baseUrl}/suppliers`,
     },
+    PURCHASE_SERIES: {
+        GET_ALL: `${baseUrl}/purchase-series`,
+        CREATE: `${baseUrl}/purchase-series`,
+        UPDATE: `${baseUrl}/purchase-series`,
+        DELETE: `${baseUrl}/purchase-series`,
+        GET_BY_ID: `${baseUrl}/purchase-series`,
+    },
     PURCHASES: {
         GET_ALL: `${baseUrl}/purchases`,
         CREATE: `${baseUrl}/purchases`,

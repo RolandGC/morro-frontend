@@ -178,8 +178,14 @@ export default function PurchaseDetailModal({
           <div className="flex flex-col gap-5">
             <section className="grid grid-cols-2 gap-4 rounded-lg border p-4 sm:grid-cols-4">
               <DetailField
-                label="Código de compra"
-                /* value={purchase.reference_doc?.map((doc) => `${doc.series}-${doc.number}`).join(", ") || sale.id} */
+                label="Serie / Número"
+                value={
+                    purchase.series
+                        ? `${purchase.series} N° ${String(
+                              purchase.number ?? 0
+                          ).padStart(5, "0")}`
+                        : "—"
+                }
               />
                   <DetailField label="Fecha y hora" value={formatDateTime(purchase.created_at)} />
                   <DetailField label="Estado" value={translatePurchaseStatus(purchase.status)} />

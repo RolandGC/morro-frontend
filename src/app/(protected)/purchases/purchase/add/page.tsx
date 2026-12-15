@@ -20,6 +20,9 @@ import { PurchaseData, PurchaseForm, purchaseSchema } from "@/modules/purchases/
 import { supplierService } from "@/modules/purchases/suppliers/services/supplier.service";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { purchaseService } from "@/modules/purchases/purchase/services/purchase.service";
+import { purchaseSeriesService } from "@/modules/purchases/purchaseSeries/services/purchaseSeries.service";
+import type { PurchaseSeries } from "@/modules/purchases/purchaseSeries/types/purchaseSeries.types";
+import { getSelectedCompanyId } from "@/modules/reports/utils/company";
 import { useRouter } from "next/navigation";
 import ProductSelector from "@/modules/inventory/products/components/ProductSelector";
 
@@ -31,6 +34,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
     const { notify: showToast } = useToast();
     const [supplier, setSupplier] = useState<Supplier[]>([])
     const [currency, setCurrency] = useState<Currency[]>([])
+    const [purchaseSeries, setPurchaseSeries] = useState<PurchaseSeries[]>([])
     const [productUnits, setProductUnits] = useState<Record<number, ProductUnit[]>>({});
     const [openProduct, setOpenProduct] = useState(false);
     const [selectedProducts, setSelectedProducts] = useState<Record<number, Product>>({});
@@ -45,6 +49,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
         currency_id: "",
         exchange_rate: 1,
         reference_doc: "",
+        purchase_series_id: "",
         items: [],
         purchase_date: new Date().toISOString().split("T")[0],
     };
@@ -100,6 +105,43 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
     useEffect(() => {
         fetchCuurencySupplier();
     }, []);
+
+    useEffect(() => {
+        const companyId = getSelectedCompanyId();
+        if (!companyId) return;
+
+        let cancelled = false;
+
+        void purchaseSeriesService
+            .getAll({
+                company_id: companyId,
+                is_active: true,
+                page: 1,
+                limit: 100,
+            })
+            .then((response) => {
+                if (cancelled) return;
+                const seriesRows = response.data?.data ?? [];
+                setPurchaseSeries(seriesRows);
+
+                if (
+                    !isEditing &&
+                    seriesRows.length > 0 &&
+                    !getValues("purchase_series_id")
+                ) {
+                    setValue("purchase_series_id", seriesRows[0].id, {
+                        shouldDirty: false,
+                    });
+                }
+            })
+            .catch((error) => {
+                console.error("Error cargando series de compra:", error);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [getValues, isEditing, setValue]);
 
     const loadProductUnits = async (
         productId: string,
@@ -206,18 +248,21 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                 return;
             }
 
-            console.log("DATOS A ENVIAR:", data);
+            const { purchase_series_id, ...purchasePayload } = data;
 
             let response;
 
             if (isEditing && purchase_id) {
                 response = await purchaseService.update(
                     purchase_id ?? '',
-                    data
+                    purchasePayload
                 );
             } else {
                 response = await purchaseService.create({
-                    ...data,
+                    ...purchasePayload,
+                    ...(purchase_series_id
+                        ? { purchase_series_id }
+                        : {}),
                     company_id: parsedCompany.id,
                     warehouse_id: parsedCompany.warehouse?.id,
                 });
@@ -382,7 +427,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                         error={errors.exchange_rate as FieldError | undefined}
                     />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <Controller
                         name="supplier_id"
                         control={control}
@@ -413,6 +458,32 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                                 onSelect={field.onChange}
                                 error={errors.currency_id}
                             />
+                        )}
+                    />
+                    <Controller
+                        name="purchase_series_id"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <div className="flex flex-col gap-1">
+                                <SimpleSelector
+                                    label="Serie de compra"
+                                    value={field.value}
+                                    options={purchaseSeries.map((series) => ({
+                                        id: series.id,
+                                        name: `${series.series} · N° ${String(
+                                            series.next_number
+                                        ).padStart(5, "0")}`,
+                                    }))}
+                                    onSelect={field.onChange}
+                                    error={fieldState.error}
+                                    disabled={isEditing}
+                                />
+                                {purchaseSeries.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Se creará automáticamente la serie S-001.
+                                    </p>
+                                )}
+                            </div>
                         )}
                     />
                 </div>
