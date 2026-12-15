@@ -36,7 +36,7 @@ class PurchaseService {
         const response = await apiClient.post(endpoints.PURCHASES.CANCEL(id));
         return response;
     }
-    async getReceipt(id: string, style: "a5" | "thermal" = "a5") {
+    async getReceipt(id: string, style: "overlay" | "a5" | "thermal" = "overlay") {
         const response = await apiClient.get<{ base64: string; filename: string }>(
             endpoints.PURCHASES.RECEIPT(id),
             {
