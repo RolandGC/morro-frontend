@@ -10,6 +10,7 @@ import { PurchaseDataTable } from "@/modules/purchases/purchase/components/Purch
 import { usePurchaseStore } from "@/modules/purchases/purchase/store/purchase.store"
 import { useRouter } from "next/navigation"
 import { Spinner } from "@/components/Spinner"
+import { getSelectedCompanyId } from "@/modules/reports/utils/company"
 
 export default function PurchasePage() {
     const [data, setData] = useState<Purchase[]>([])
@@ -39,12 +40,23 @@ export default function PurchasePage() {
         const isInitial = loading;
 
         try {
+            const companyId = getSelectedCompanyId();
+
+            if (!companyId) {
+                setData([]);
+                setPages(null);
+                return;
+            }
+
             if (isInitial) {
                 setLoading(true);
             } else {
                 setFilterLoading(true);
             }
-            const response = await purchaseService.getAll(purchaseFilter)
+            const response = await purchaseService.getAll({
+                ...purchaseFilter,
+                company_id: companyId,
+            })
             if (response.status === 200) {
                 setData(response.data.data)
                 setPages(response.data.meta)
