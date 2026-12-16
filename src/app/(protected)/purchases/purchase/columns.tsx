@@ -1,7 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Pencil, Trash2, CircleCheck, Printer } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Pencil, Trash2, CircleCheck, Printer, Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -11,12 +11,24 @@ import Swal from "sweetalert2"
 import { Purchase } from "@/modules/purchases/purchase/types/purchase.types"
 import { openBase64Pdf, translatePurchaseStatus } from "@/modules/purchases/purchase/utils"
 import { purchaseService } from "@/modules/purchases/purchase/services/purchase.service"
+import CancelSaleDialog from "@/modules/sales/sale/components/CancelSaleDialog"
+import { useState } from "react"
 
 interface ColumnsProps {
     fetchData: () => Promise<void>;
 }
 
 export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] => [
+    {
+        accessorFn: (row) => row.series + "-" + row.number,
+        id: "Serie",
+        header: "Serie",
+    },
+    {
+        accessorFn: (row) => row.reference_doc,
+        id: "Doc. referencia",
+        header: "Doc. referencia",
+    },
     {
         accessorFn: (row) => row.suppliers?.name,
         id: "Proveedor",
@@ -48,6 +60,8 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] =
         cell: ({ row }) => {
             const purchase = row.original;
             const { notify } = useToast();
+            const [cancelOpen, setCancelOpen] = useState(false);
+            
 
             const handleConfirm = async () => {
 
@@ -171,35 +185,53 @@ export const getColumns = ({ fetchData }: ColumnsProps): ColumnDef<Purchase>[] =
             };
 
             return (
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        variant="ghost"
-                        onClick={handlePrint}
-                        className="bg-blue-700 text-white hover:bg-blue-800 hover:text-white text-xs"
-                        title="Imprimir comprobante de compra"
-                    >
-                        <Printer className="mr-1 size-3.5" />
-                        Imprimir comprobante
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        onClick={handleConfirm}
-                        disabled={purchase.status !== "pending"}
-                        className="bg-green-700 text-white hover:bg-green-800 hover:text-white text-xs"
-                        title="confirmar compra"
-                    >
-                        Confirmar
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        onClick={handleCancel}
-                        title="Cancelar compra"
-                        disabled={purchase.status !== "pending"}
-                        className="bg-red-700 text-white hover:bg-red-800 hover:text-white text-xs"
-                    >
-                        Cancelar
-                    </Button>
-                </div>
+                <>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                title="Acciones"
+                            >
+                                <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+
+                            <DropdownMenuItem
+                                onClick={handlePrint}
+                                className="cursor-pointer"
+                            >
+                                <Printer className="mr-2 h-4 w-4 text-gray-600" />
+                                Imprimir comprobante
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                                onClick={handleConfirm}
+                                className="cursor-pointer"
+                                disabled={purchase.status !== "pending"}
+                            >
+                                <Check className="mr-2 h-4 w-4 text-green-600" />
+                                Confirmar compra
+                            </DropdownMenuItem>
+                            
+                            <DropdownMenuItem
+                                onClick={handleCancel}
+                                className="cursor-pointer"
+                                disabled={purchase.status !== "pending"}
+                            >
+                                <X className="mr-2 h-4 w-4 text-red-600" />
+                                Cancelar compra
+                            </DropdownMenuItem>
+
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                </>
             );
         },
     }
