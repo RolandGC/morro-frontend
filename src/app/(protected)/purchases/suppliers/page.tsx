@@ -90,6 +90,7 @@ export default function SupplierPage() {
                 filter={supplierFilter}
                 handleFilter={handleFilter}
                 totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
             />
             <SupplierFormModal
                 fetchData={fetchData}

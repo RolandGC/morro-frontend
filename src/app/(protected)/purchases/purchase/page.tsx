@@ -102,6 +102,7 @@ export default function PurchasePage() {
                 filter={purchaseFilter}
                 handleFilter={handleFilter}
                 totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
             />
         </div>
     )

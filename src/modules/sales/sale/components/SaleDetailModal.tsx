@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CalendarClock, ReceiptText, UserRound } from "lucide-react";
+import { AlertCircle, CalendarClock, Printer, ReceiptText, UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import { useToast } from "@/hooks/useToast";
 import { saleService } from "../services/sale.service";
 import type { SaleDetail, SaleItem } from "../types/sale.types";
 import { translateSaleStatus } from "../utils";
+import { translateSaleType } from "../utils/typeSell";
+import { openBase64Pdf } from "@/modules/purchases/purchase/utils";
 
 function formatAmount(value: number | string | null | undefined, currency?: string) {
   const amount = Number(value);
@@ -58,12 +60,12 @@ function DetailField({ label, value }: { label: string; value?: string | null })
 
 function saleItemName(item: SaleItem) {
   return [
-    item.products?.name ?? item.product_name,
+    item.products?.name,
     item.products?.brands?.name,
     item.products?.model,
   ]
     .filter(Boolean)
-    .join(" - ") || "Producto";
+    .join(" · ") || "Producto";
 }
 
 function formatPaymentMethod(value?: string | null) {
@@ -122,6 +124,8 @@ export default function SaleDetailModal({
   const lineItems = sale?.sale_items ?? [];
   const subtotal = Number(sale?.subtotal_general ?? 0) + Number(sale?.subtotal_zofra ?? 0);
   const discount = sale?.discount_amount ?? sale?.discount;
+  const [printing, setPrinting] = useState(false);
+
   const paymentSummary = sale?.sale_payments
     ?.map((payment) =>
       [
@@ -134,14 +138,45 @@ export default function SaleDetailModal({
     .filter(Boolean)
     .join(", ");
 
+  const handlePrint = async () => {
+    if (!saleId) return;
+
+    setPrinting(true);
+    try {
+      const response = await saleService.getNoteById(saleId);
+      const base64 = response.data?.base64;
+
+      if (!base64) {
+        throw new Error("No se recibió el comprobante.");
+      }
+
+      openBase64Pdf(base64);
+      notify("Comprobante generado correctamente", "success", 3000);
+    } catch (error) {
+      console.error("Error al generar el comprobante de venta:", error);
+      notify("No se pudo generar el comprobante de venta", "error", 3000);
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
     <Dialog open={saleId !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
-        <DialogHeader>
+        <DialogHeader className="flex flex-row items-center justify-between gap-3 pr-8">
           <DialogTitle className="flex items-center gap-2 pr-8 text-xl font-bold">
             <ReceiptText className="size-5 text-primary" />
             Detalle de venta
           </DialogTitle>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handlePrint}
+            disabled={!saleId || printing}
+          >
+            <Printer className="size-3.5" />
+            {printing ? "Generando..." : "Imprimir Nota pedido"}
+          </Button>
         </DialogHeader>
 
         {loading ? (
@@ -165,8 +200,8 @@ export default function SaleDetailModal({
                 value={sale.issued_documents?.map((doc) => `${doc.series}-${doc.number}`).join(", ") || sale.id}
               />
               <DetailField label="Fecha y hora" value={formatDateTime(sale.sale_date)} />
-                <DetailField label="Estado" value={translateSaleStatus(sale.status)} />
-              <DetailField label="Tipo de venta" value={sale.sale_type} />
+              <DetailField label="Estado" value={translateSaleStatus(sale.status)} />
+              <DetailField label="Tipo de venta" value={translateSaleType(sale.sale_type)} />
             </section>
 
             <section className="rounded-lg border p-4">

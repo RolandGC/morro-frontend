@@ -88,6 +88,7 @@ export default function CategoryPage() {
                 data={data}
                 totalPages={pages?.totalPages ?? 1}
                 handleFilter={handleFilter}
+                totalRecords={pages?.total ?? 0}
             />
             <CategoryFormModal
                 fetchData={fetchData}

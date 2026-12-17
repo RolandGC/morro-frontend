@@ -63,7 +63,7 @@ function purchaseItemName(item: PurchaseItem) {
     item.products?.model,
   ]
     .filter(Boolean)
-    .join(" - ") || "Producto";
+    .join(" · ") || "Producto";
 }
 
 export default function PurchaseDetailModal({
@@ -176,7 +176,7 @@ export default function PurchaseDetailModal({
           />
         ) : purchase ? (
           <div className="flex flex-col gap-5">
-            <section className="grid grid-cols-2 gap-4 rounded-lg border p-4 sm:grid-cols-4">
+            <section className="grid grid-cols-2 gap-4 rounded-lg border p-4 sm:grid-cols-3">
               <DetailField
                 label="Serie / Número"
                 value={

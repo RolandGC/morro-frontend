@@ -89,6 +89,7 @@ export default function BrandsPage() {
                 filter={brandFilter}
                 handleFilter={handleFilter}
                 totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
             />
             <BrandFormModal
                 fetchData={fetchBrands}

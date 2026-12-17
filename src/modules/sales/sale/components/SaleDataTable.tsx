@@ -28,6 +28,7 @@ import { Customer } from "../../customers/types/customer.type"
 import { customerService } from "../../customers/services/customer.service"
 import type { Sale } from "../types/sale.types"
 import SaleDetailModal from "./SaleDetailModal"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[]
@@ -153,72 +154,75 @@ export function SaleDataTable<TData, TValue>({
                     className="max-w-sm"
                 /> */}
                 <div className="flex items-center gap-2">
-                    <InputSearch
-                        placeholder="Buscar cliente..."
-                        value={customerSearch}
-                        results={customerResults
-                            .filter((customer) =>
-                                customer.full_name
-                                    .toLowerCase()
-                                    .includes(customerSearch.toLowerCase())
-                            )
-                            .map((customer) => ({
-                                id: customer.id,
-                                label: customer.full_name,
-                            }))
-                        }
-                        onChange={(value) => {
-                            setCustomerSearch(value)
-                        }}
-                        onSelect={(customer) => {
-                            const selected = customerResults.find(
-                                (result) => result.id === customer.id
-                            )
+                    <div className="flex-1 min-w-0">
+                        <InputSearch
+                            placeholder="Buscar por cliente..."
+                            value={customerSearch}
+                            results={customerResults
+                                .filter((customer) =>
+                                    customer.full_name
+                                        .toLowerCase()
+                                        .includes(customerSearch.toLowerCase())
+                                )
+                                .map((customer) => ({
+                                    id: customer.id,
+                                    label: customer.full_name,
+                                }))
+                            }
+                            onChange={(value) => {
+                                setCustomerSearch(value)
+                            }}
+                            onSelect={(customer) => {
+                                const selected = customerResults.find(
+                                    (result) => result.id === customer.id
+                                )
 
-                            if (!selected) return
+                                if (!selected) return
 
-                            setSelectedCustomer(selected)
-                            setCustomerSearch(selected.full_name)
+                                setSelectedCustomer(selected)
+                                setCustomerSearch(selected.full_name)
 
-                            // AQUÍ recién se filtra
-                            handleFilter("customer_id", selected.id)
-                            handleFilter("page", 1)
-                        }}
-                    />
+                                handleFilter("customer_id", selected.id)
+                                handleFilter("page", 1)
+                            }}
+                        />
+                    </div>
 
-                    <select
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                        value={filter.status ?? ""}
-                        onChange={(event) => {
+                    <Select
+                        value={filter.status ?? "all"}
+                        onValueChange={(value) => {
                             handleFilter(
                                 "status",
-                                event.target.value
-                                    ? (event.target.value as sale_status)
-                                    : undefined
-                            );
-                            handleFilter("page", 1);
+                                value === "all" ? undefined : (value as sale_status)
+                            )
+                            handleFilter("page", 1)
                         }}
                     >
-                        <option value="">Todos los estados</option>
-                        <option value={sale_status.pending}>Pendiente</option>
-                        <option value={sale_status.paid}>Pagado</option>
-                        <option value={sale_status.delivered}>Entregado</option>
-                        <option value={sale_status.cancellation_pending}>
-                            Anulación pendiente
-                        </option>
-                        <option value={sale_status.cancelled}>Anulado</option>
-                    </select>
+                        <SelectTrigger className="h-9 w-45 shrink-0">
+                            <SelectValue placeholder="Todos los estados" />
+                        </SelectTrigger>
+
+                        <SelectContent position="popper" side="bottom" align="start">
+                            <SelectItem value="all">Todos los estados</SelectItem>
+                            <SelectItem value={sale_status.pending}>Pendiente</SelectItem>
+                            <SelectItem value={sale_status.paid}>Pagado</SelectItem>
+                            <SelectItem value={sale_status.delivered}>Entregado</SelectItem>
+                            <SelectItem value={sale_status.cancellation_pending}>
+                                Anulación pendiente
+                            </SelectItem>
+                            <SelectItem value={sale_status.cancelled}>Anulado</SelectItem>
+                        </SelectContent>
+                    </Select>
 
                     {selectedCustomer && (
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
+                            className="shrink-0"
                             onClick={() => {
                                 setSelectedCustomer(null)
                                 setCustomerSearch("")
-
-                                // Eliminamos el filtro
                                 handleFilter("customer_id", undefined)
                                 handleFilter("page", 1)
                             }}

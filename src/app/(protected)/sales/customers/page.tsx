@@ -88,6 +88,7 @@ export default function Clients() {
                     filter={customerFilter}
                     handleFilter={handleFilter}
                     totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
                 />
             <CustomerFormModal
                 fetchData={fetchData}

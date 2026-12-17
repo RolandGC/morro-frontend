@@ -167,8 +167,8 @@ export default function CompanyStockPage() {
                             <TableHeader className="bg-muted/40">
                                 <TableRow>
                                     <TableHead>Producto</TableHead>
-                                    <TableHead>Modelo</TableHead>
                                     <TableHead>Marca</TableHead>
+                                    <TableHead>Modelo</TableHead>
                                     <TableHead>Categoría</TableHead>
                                     <TableHead className="text-right">Stock</TableHead>
                                     <TableHead>Actualizado</TableHead>
@@ -187,10 +187,10 @@ export default function CompanyStockPage() {
                                             <TableCell className="font-medium">
                                                 {row.products?.name ?? "Producto"}
                                             </TableCell>
-                                            <TableCell>{row.products?.model ?? "—"}</TableCell>
                                             <TableCell>{row.products?.brands?.name ?? "—"}</TableCell>
+                                            <TableCell>{row.products?.model ?? "—"}</TableCell>
                                             <TableCell>{row.products?.categories?.name ?? "—"}</TableCell>
-                                            <TableCell className="text-right tabular-nums">
+                                            <TableCell className="text-right tabular-nums mr-7">
                                                 {formatNumber(row.quantity)}
                                             </TableCell>
                                             <TableCell>
@@ -209,7 +209,7 @@ export default function CompanyStockPage() {
 
                 <div className="mt-4 flex items-center justify-end gap-2">
                     <span className="text-sm text-muted-foreground">
-                        Total: {meta?.total ?? 0}
+                        Total: {meta?.total ?? 0} registros
                     </span>
                     <button
                         type="button"
