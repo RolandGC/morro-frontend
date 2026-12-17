@@ -298,7 +298,7 @@ export default function ElectronicInvoicingDetailModal({
                             </p>
                             {item.model ? (
                               <p className="text-xs text-muted-foreground">
-                                {item.model}
+                                {item.model} {item.brand ? `- ${item.brand}` : ""}
                               </p>
                             ) : null}
                           </TableCell>

@@ -56,6 +56,7 @@ export interface ElectronicDocumentItem {
   product_id: string | null;
   product_name: string | null;
   model: string | null;
+  brand: string | null;
   unit: string | null;
   quantity: number;
   unit_price: number;
