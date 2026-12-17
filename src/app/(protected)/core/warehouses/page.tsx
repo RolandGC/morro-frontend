@@ -95,6 +95,7 @@ export default function WarehousesPage() {
                 data={data}
                 totalPages={pages?.totalPages ?? 1}
                 handleFilter={handleFilter}
+                totalRecords={pages?.total ?? 0}
             />
             <WarehouseFormModal
                 fetchWarehouses={fetchWarehouses}

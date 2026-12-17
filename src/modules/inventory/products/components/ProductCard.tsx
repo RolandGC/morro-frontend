@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
 import { Product, ProductUnit } from "../types/produc.type";
+import { Input } from "@/components/ui/input";
 
 interface ProductCardProps {
     product: Product;
@@ -209,7 +210,7 @@ export function ProductCard({
                             S/
                         </span>
 
-                        <input
+                        <Input
                             type="number"
                             inputMode="decimal"
                             min={0}
@@ -224,7 +225,7 @@ export function ProductCard({
                                     value === "" ? 0 : Number(value)
                                 );
                             }}
-                            className="money h-9 w-full rounded-lg border bg-background pl-7 pr-2 text-right text-sm font-medium outline-none transition focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15"
+                            className="money h-9 w-full rounded-lg border bg-background pl-7 pr-2 text-right text-sm font-medium outline-none"
                         />
                     </div>
                 </div>

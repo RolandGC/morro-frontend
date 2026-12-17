@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Input } from "./ui/input";
 
 interface SearchFieldProps
   extends Omit<React.ComponentProps<"input">, "size"> {
@@ -64,13 +65,13 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
           />
         )}
 
-        <input
+        <Input
           ref={setRefs}
           value={value}
           defaultValue={defaultValue}
           onChange={onChange}
           className={cn(
-            "h-10 w-full rounded-lg border border-input bg-background pl-9 pr-10 text-sm text-foreground shadow-[0_1px_1px_rgba(15,23,42,0.03)] outline-none transition placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50",
+            "h-10 w-full rounded-lg  pl-9 pr-10 text-sm text-foreground   ",
             className
           )}
           {...props}

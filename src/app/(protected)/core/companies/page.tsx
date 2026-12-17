@@ -100,6 +100,7 @@ export default function CompaniesPage() {
                 filter={companyFilter}
                 handleFilter={handleFilter}
                 totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
             />
             <CompanyForm
                 onSuccess={() => close()}

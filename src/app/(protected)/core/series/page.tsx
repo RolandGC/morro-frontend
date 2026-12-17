@@ -20,7 +20,7 @@ export default function SeriesPage() {
     const [serieFilter, setSerieFilter] = useState<SerieQueryParams>({
         series: '',
         is_active: true,
-        environment: "beta",
+        environment: "produccion",
         company_id: getSelectedCompanyId() ?? undefined,
         page: 1,
         limit: 10,
@@ -96,6 +96,7 @@ export default function SeriesPage() {
                 data={data}
                 totalPages={pages?.totalPages ?? 1}
                 handleFilter={handleFilter}
+                totalRecords={pages?.total ?? 0}
                 toolbar={
                     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
                         <div className="w-full sm:w-44">
@@ -103,8 +104,8 @@ export default function SeriesPage() {
                                 label="Ambiente"
                                 value={serieFilter.environment}
                                 options={[
-                                    { id: "beta", name: "Beta" },
                                     { id: "produccion", name: "Producción" },
+                                    { id: "beta", name: "Beta" },
                                     { id: "all", name: "Todos" },
                                 ]}
                                 onSelect={(id) =>

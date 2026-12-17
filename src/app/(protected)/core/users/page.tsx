@@ -92,6 +92,7 @@ export default function UserPage() {
                 userFilter={userFilter}
                 handleFilter={handleFilter}
                 totalPages={pages?.totalPages ?? 1}
+                totalRecords={pages?.total ?? 0}
             />
             <UserFormModal onSuccess={() => close()} fetchUsers={fetchUsers} />
         </div>
