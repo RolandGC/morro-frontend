@@ -115,10 +115,11 @@ export default function CustomerDisplayPage() {
               {summary.lines.map((line, index) => {
                 const description = [
                   line.name,
-                  line.model ? `(${line.model})` : null,
+                  line.brand ? `${line.brand}` : null,
+                  line.model ? `${line.model}` : null,
                 ]
                   .filter(Boolean)
-                  .join(" ");
+                  .join(" · ");
 
                 return (
                   <li

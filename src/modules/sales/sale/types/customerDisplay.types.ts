@@ -3,6 +3,7 @@ export type CustomerDisplayStatus = "sale" | "thanks";
 export interface CustomerDisplayLine {
   productId: string;
   name: string;
+  brand: string | null;
   model: string | null;
   unitName: string | null;
   quantity: number;
@@ -25,6 +26,7 @@ export interface CachedProductUnit {
 export interface CachedProduct {
   id: string;
   name: string;
+  brand: string | null;
   model: string | null;
   unitNames: Record<string, string>;
 }

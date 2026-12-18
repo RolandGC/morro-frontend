@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
-import { useFormContext } from "react-hook-form";
+import { useCallback, useEffect, useRef } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 import { productService } from "@/modules/inventory/products/services/product.service";
 import { useCustomerDisplayStore } from "../store/customerDisplay.store";
 import {
@@ -15,6 +15,7 @@ import {
   CustomerDisplaySummary,
 } from "../types/customerDisplay.types";
 import { SaleForm } from "../validators/saleSchema";
+import { getSelectedCompanyId } from "@/modules/reports/utils/company";
 
 const round2 = (value: number): number =>
   Math.round((value + Number.EPSILON) * 100) / 100;
@@ -40,6 +41,7 @@ const buildSummary = (
       name: cached?.name || "Producto",
       model: cached?.model ?? null,
       unitName: cached?.unitNames?.[item.product_unit_id] ?? null,
+      brand: cached?.brand ?? null,
       quantity,
       unitPrice,
       lineTotal: round2(quantity * unitPrice),
@@ -65,9 +67,10 @@ const buildSummary = (
  * pantalla.
  */
 export function useCustomerDisplayPublisher() {
-  const { watch } = useFormContext<SaleForm>();
-  const items = watch("items") ?? [];
+  const { control } = useFormContext<SaleForm>();
+  const items = useWatch({ control, name: "items" }) ?? [];
   const productCache = useCustomerDisplayStore((state) => state.productCache);
+  const publishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     activePublishers += 1;
@@ -86,9 +89,17 @@ export function useCustomerDisplayPublisher() {
   useEffect(() => {
     if (completed) return;
 
-    const summary = buildSummary("sale", items, productCache);
-    useCustomerDisplayStore.getState().setSummary(summary);
-    publishSummary(summary);
+    if (publishTimerRef.current) clearTimeout(publishTimerRef.current);
+
+    publishTimerRef.current = setTimeout(() => {
+      const summary = buildSummary("sale", items, productCache);
+      useCustomerDisplayStore.getState().setSummary(summary);
+      publishSummary(summary);
+    }, 30);
+
+    return () => {
+      if (publishTimerRef.current) clearTimeout(publishTimerRef.current);
+    };
   }, [items, productCache]);
 
   // Responde a la pantalla del cliente cuando recién se abre o recarga.
@@ -122,19 +133,18 @@ export function useCustomerDisplayPublisher() {
 
     const fetchMissing = async () => {
       try {
-        const response = await productService.getAll({
-          is_active: true,
-          page: 1,
-          limit: 100,
-        });
+        const companyId = getSelectedCompanyId() ?? undefined;
+
+        const responses = await Promise.all(
+          missing.map((id) => productService.getById(id, companyId)),
+        );
 
         if (cancelled) return;
 
-        const all = response.data?.data ?? [];
-        all
-          .filter((product) => missing.includes(product.id))
-          .forEach((product) =>
-            useCustomerDisplayStore.getState().cacheProduct(product),
+        responses
+          .filter((response) => response.status === 200)
+          .forEach((response) =>
+            useCustomerDisplayStore.getState().cacheProduct(response.data),
           );
       } catch (error) {
         console.error("No se pudieron cargar productos para la pantalla cliente", error);

@@ -20,6 +20,8 @@ interface CustomerDisplayState {
   cacheProduct: (product: {
     id: string;
     name?: string | null;
+    brand?: string | null;
+    brands?: { name?: string | null } | null;
     model?: string | null;
     product_units?: CachedProductUnit[] | null;
   }) => void;
@@ -49,6 +51,11 @@ export const useCustomerDisplayStore = create<CustomerDisplayState>((set) => ({
           [product.id]: {
             id: product.id,
             name: product.name ?? previous?.name ?? "",
+            brand:
+              product.brand ??
+              product.brands?.name ??
+              previous?.brand ??
+              null,
             model: product.model ?? previous?.model ?? null,
             unitNames,
           },

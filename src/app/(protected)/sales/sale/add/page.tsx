@@ -368,6 +368,7 @@ export default function SaleAddPage() {
         setValue(`items.${index}.quantity`, currentQuantity - 1, {
             shouldValidate: true,
             shouldDirty: true,
+            shouldTouch: true,
         });
     };
 
@@ -736,10 +737,11 @@ export default function SaleAddPage() {
                                                 onChangeQuantity={(q) =>
                                                     setValue(
                                                         `items.${index}.quantity`,
-                                                        q,
+                                                        Number.isFinite(q) ? q : 0,
                                                         {
                                                             shouldValidate: true,
                                                             shouldDirty: true,
+                                                            shouldTouch: true,
                                                         }
                                                     )
                                                 }
@@ -762,6 +764,7 @@ export default function SaleAddPage() {
                                                         {
                                                             shouldValidate: true,
                                                             shouldDirty: true,
+                                                            shouldTouch: true,
                                                         }
                                                     );
                                                     setValue(
@@ -770,6 +773,7 @@ export default function SaleAddPage() {
                                                         {
                                                             shouldValidate: true,
                                                             shouldDirty: true,
+                                                            shouldTouch: true,
                                                         }
                                                     );
                                                 }}
@@ -780,6 +784,7 @@ export default function SaleAddPage() {
                                                         {
                                                             shouldValidate: true,
                                                             shouldDirty: true,
+                                                            shouldTouch: true,
                                                         }
                                                     )
                                                 }
