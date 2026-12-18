@@ -129,10 +129,10 @@ export function KardexDataTable({
 
     const hasFilters = Boolean(
         filter.warehouse_id ||
-            filter.product_id ||
-            filter.movement_type ||
-            filter.date_from ||
-            filter.date_to
+        filter.product_id ||
+        filter.movement_type ||
+        filter.date_from ||
+        filter.date_to
     );
 
     return (
@@ -275,9 +275,9 @@ export function KardexDataTable({
                                         {header.isPlaceholder
                                             ? null
                                             : flexRender(
-                                                  header.column.columnDef.header,
-                                                  header.getContext()
-                                              )}
+                                                header.column.columnDef.header,
+                                                header.getContext()
+                                            )}
                                     </TableHead>
                                 ))}
                             </TableRow>

@@ -53,7 +53,7 @@ export default function ProductSelector({
                     selectedProduct.model,
                 ]
                     .filter(Boolean)
-                    .join(" - ")
+                    .join(" · ")
             );
         } else if (!value) {
             selectedRef.current = false;

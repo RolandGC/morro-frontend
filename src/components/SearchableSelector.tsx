@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 export interface SearchableOption {
   id: string;
   name: string;
+  model?: string;
+  brand?: string;
 }
 
 interface SearchableSelectorProps {
@@ -178,7 +180,7 @@ export default function SearchableSelector({
       <div className="relative">
         <button
           type="button"
-          className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-8 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
           onClick={handleToggle}
           disabled={disabled}
         >
@@ -224,7 +226,7 @@ export default function SearchableSelector({
                     className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
                     onClick={() => handleSelect(option)}
                   >
-                    {option.name}
+                    {option.name} · {option.brand} · {option.model}
                   </button>
                 ))
               ) : (

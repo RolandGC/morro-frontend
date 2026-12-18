@@ -49,7 +49,7 @@ export const getColumns = (): ColumnDef<KardexEntry, unknown>[] => [
                 </p>
                 {row.original.products?.model && (
                     <p className="text-xs text-muted-foreground">
-                        {row.original.products.brands.name} - {row.original.products.model}
+                        {row.original.products.brands.name} · {row.original.products.model}
                     </p>
                 )}
             </div>

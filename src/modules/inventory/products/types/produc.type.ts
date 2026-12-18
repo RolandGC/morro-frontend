@@ -9,6 +9,7 @@ export interface Product {
     brand_id: string;
     name: string;
     model: string;
+    brand?: string;
     unit_base: string;
     regime: regime;
     has_igv: boolean;

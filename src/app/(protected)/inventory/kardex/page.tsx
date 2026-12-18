@@ -140,7 +140,12 @@ export default function KardexPage() {
                 }
 
                 if (productResponse.status === 200) {
-                    setProducts(productResponse.data.data);
+                    setProducts(
+                        productResponse.data.data.map((product) => ({
+                            ...product,
+                            brand: product.brands?.name,
+                        }))
+                    );
                 }
             } catch (error) {
                 console.error("Error cargando catálogos de kardex:", error);
@@ -162,6 +167,8 @@ export default function KardexPage() {
             return response.data.data.map((product) => ({
                 id: product.id,
                 name: product.name,
+                model: product.model,
+                brand: product.brands?.name,
             }));
         },
         []
@@ -174,6 +181,8 @@ export default function KardexPage() {
             return {
                 id: response.data.id,
                 name: response.data.name,
+                model: response.data.model,
+                brand: response.data.brands?.name,
             };
         },
         [companyId]
@@ -229,6 +238,8 @@ export default function KardexPage() {
                         productOptions={products.map((product) => ({
                             id: product.id,
                             name: product.name,
+                            brand: product.brand,
+                            model: product.model,
                         }))}
                         onSearchProducts={searchProducts}
                         onResolveProduct={resolveProduct}
