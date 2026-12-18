@@ -30,6 +30,7 @@ const routeNames: Record<string, string> = {
     brands: "Marcas",
     category: "Categorías",
     product_unit: "Unidades",
+    kardex: "Kardex",
     reports: "Reportes",
     billing: "Facturación",
     sunat: "Facturación electrónica",

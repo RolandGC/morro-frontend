@@ -119,7 +119,7 @@ export const endpoints = {
     },
     KARDEX: {
         GET_ALL: `${baseUrl}/kardex`,
-        GET_HISTORY: `${baseUrl}/kardex`,
+        GET_HISTORY: (productId: string) => `${baseUrl}/kardex/product/${productId}`,
         GET_BY_ID: `${baseUrl}/kardex`,
     },
     LOTS: {

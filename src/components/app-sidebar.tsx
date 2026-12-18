@@ -96,6 +96,11 @@ const data = {
           permission: "warehouse-stock.read",
         },
         {
+          title: "Kardex",
+          url: "/inventory/kardex",
+          permission: "kardex.read",
+        },
+        {
           title: "Marcas",
           url: "/inventory/brands",
           permission: "brands.read",
