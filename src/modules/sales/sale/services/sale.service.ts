@@ -37,8 +37,9 @@ class SaleService {
         const response = await apiClient.patch(`${endpoints.SALES.UPDATE}/${id}`, sale, {
             timeout: SALE_WRITE_TIMEOUT,
         });
+        console.log("Update Sale Response:", response.data); // Debugging line
         return response;
-        
+
     }
     async delete(id: string) {
         const response = await apiClient.delete(`${endpoints.SALES.DELETE}/${id}`);
