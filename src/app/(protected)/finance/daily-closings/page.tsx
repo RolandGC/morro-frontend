@@ -151,7 +151,13 @@ export default function DailyClosingsPage() {
             if (response.status !== 200) {
                 throw new Error("Respuesta inesperada al listar los cierres diarios");
             }
-            setRows(response.data.data ?? []);
+            const nextRows = response.data.data ?? [];
+            setRows(nextRows);
+            setSelected((current) =>
+                current
+                    ? nextRows.find((row) => row.id === current.id) ?? current
+                    : current
+            );
             setMeta(response.data.meta ?? null);
         } catch (error) {
             showToast(
@@ -561,7 +567,7 @@ export default function DailyClosingsPage() {
                                         Este cierre diario está desactualizado
                                     </p>
                                     <p className="text-xs">
-                                        Una venta del día fue editada después del cierre.
+                                        Hubo cambios en ventas del día después del cierre.
                                         Recalcula para actualizar los totales.
                                     </p>
                                 </div>

@@ -19,8 +19,8 @@ export function saleDetailToForm(sale: SaleDetail): SaleForm {
       quantity: Number(item.quantity ?? 0),
       unit_quantity: Number(item.unit_quantity ?? 1),
       unit_price: Number(item.unit_price ?? 0),
-      igv_amount: Number(item.igv_amount ?? 0),
-      subtotal: Number(item.subtotal ?? 0),
+      igv_amount: 0,
+      subtotal: 0,
       is_bonus: item.is_bonus === true,
     })),
     payments: (sale.sale_payments ?? []).map((payment) => ({

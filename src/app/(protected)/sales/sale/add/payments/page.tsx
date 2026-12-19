@@ -239,6 +239,16 @@ export default function PagoStep() {
                 ...(customer_id ? { customer_id } : {}),
                 company_id: parsedCompany.id,
                 warehouse_id: getSelectedWarehouseId() ?? undefined,
+                items: saleData.items.map((item) => ({
+                    product_id: item.product_id,
+                    product_unit_id: item.product_unit_id,
+                    quantity: item.quantity,
+                    unit_quantity: item.unit_quantity,
+                    unit_price: item.unit_price,
+                    igv_amount: 0,
+                    subtotal: 0,
+                    is_bonus: item.is_bonus,
+                })),
                 // Vincula los pagos con la caja abierta para que aparezcan como
                 // movimientos conciliables al confirmar la venta.
                 payments: data.payments?.map((payment) => ({

@@ -14,6 +14,8 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { AlertTriangle } from "lucide-react";
+
 import { formatCurrency } from "@/lib/format";
 
 import type { Cashbox } from "../types/cashbox.types";
@@ -103,6 +105,27 @@ export function CashSessionDetailModal({
                                 </p>
                             </div>
                         </div>
+
+                        {session.edited_after_close && (
+                            <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                <div>
+                                    <p className="font-semibold">
+                                        Sesión editada después del cierre
+                                    </p>
+                                    <p className="text-xs">
+                                        El saldo esperado y la diferencia se recalcularon
+                                        con los movimientos actuales; el monto declarado
+                                        original se conserva.
+                                        {session.last_edited_at
+                                            ? ` Última edición: ${formatDateTime(
+                                                  session.last_edited_at
+                                              )}.`
+                                            : ""}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <section className="overflow-hidden rounded-md border">
                             <h3 className="border-b bg-muted/40 px-3 py-2 text-sm font-semibold">
