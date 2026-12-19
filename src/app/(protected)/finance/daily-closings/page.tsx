@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -162,7 +162,7 @@ export default function DailyClosingsPage() {
         } finally {
             setLoading(false);
         }
-    }, [filter, status, dateFrom, dateTo, company?.id]);
+    }, [filter, status, dateFrom, dateTo, company]);
 
     useEffect(() => {
         // Carga inicial desde la API: el estado se actualiza de forma
@@ -223,6 +223,27 @@ export default function DailyClosingsPage() {
         } catch (error) {
             showToast(
                 getDailyClosingErrorMessage(error, "No se pudo cerrar el día"),
+                "error",
+                5000
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleRecalculate = async (id: string) => {
+        setSubmitting(true);
+        try {
+            const response = await dailyClosingService.recalculate(id);
+            showToast("Cierre diario recalculado correctamente", "success");
+            setSelected(response.data);
+            await fetchData();
+        } catch (error) {
+            showToast(
+                getDailyClosingErrorMessage(
+                    error,
+                    "No se pudo recalcular el cierre diario"
+                ),
                 "error",
                 5000
             );
@@ -419,17 +440,24 @@ export default function DailyClosingsPage() {
                                                 {formatCurrency(row.summary_json?.total_refunded)}
                                             </TableCell>
                                             <TableCell>
-                                                <span
-                                                    className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                                                        row.status === daily_closing_status.closed
-                                                            ? "bg-muted text-muted-foreground"
-                                                            : "bg-emerald-500/15 text-emerald-700"
-                                                    }`}
-                                                >
-                                                    {row.status === daily_closing_status.closed
-                                                        ? "Cerrado"
-                                                        : "Abierto"}
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-1">
+                                                    <span
+                                                        className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                                                            row.status === daily_closing_status.closed
+                                                                ? "bg-muted text-muted-foreground"
+                                                                : "bg-emerald-500/15 text-emerald-700"
+                                                        }`}
+                                                    >
+                                                        {row.status === daily_closing_status.closed
+                                                            ? "Cerrado"
+                                                            : "Abierto"}
+                                                    </span>
+                                                    {row.recalculation_required && (
+                                                        <span className="rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-700">
+                                                            Desactualizado
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-2">
@@ -440,6 +468,19 @@ export default function DailyClosingsPage() {
                                                     >
                                                         Ver
                                                     </Button>
+                                                    {row.recalculation_required && canClose && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            disabled={submitting}
+                                                            onClick={() =>
+                                                                void handleRecalculate(row.id)
+                                                            }
+                                                        >
+                                                            <RefreshCw className="mr-1 size-3.5" />
+                                                            Recalcular
+                                                        </Button>
+                                                    )}
                                                     {row.status === daily_closing_status.open && canClose && (
                                                         <Button
                                                             variant="outline"
@@ -510,6 +551,34 @@ export default function DailyClosingsPage() {
                             </span>
                         )}
                     </div>
+
+                    {selected.recalculation_required && (
+                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+                            <div className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-300">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                <div>
+                                    <p className="font-semibold">
+                                        Este cierre diario está desactualizado
+                                    </p>
+                                    <p className="text-xs">
+                                        Una venta del día fue editada después del cierre.
+                                        Recalcula para actualizar los totales.
+                                    </p>
+                                </div>
+                            </div>
+                            {canClose && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={submitting}
+                                    onClick={() => void handleRecalculate(selected.id)}
+                                >
+                                    <RefreshCw className="mr-1 size-3.5" />
+                                    Recalcular
+                                </Button>
+                            )}
+                        </div>
+                    )}
 
                     <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-lg border bg-muted/20 p-3">

@@ -36,6 +36,7 @@ export interface DailyClosing {
     total_sales: number | string | null;
     total_credit: number | string | null;
     total_collected: number | string | null;
+    recalculation_required?: boolean | null;
     summary_json: DailyClosingSummary | null;
     status: daily_closing_status | string;
     closed_at: string | null;

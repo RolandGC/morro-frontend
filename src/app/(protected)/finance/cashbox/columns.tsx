@@ -69,15 +69,31 @@ export const getColumns = ({
         cell: ({ row }) => {
             const isOpen = row.original.status === cash_session_status.open;
             return (
-                <span
-                    className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                        isOpen
-                            ? "bg-emerald-500/15 text-emerald-700"
-                            : "bg-muted text-muted-foreground"
-                    }`}
-                >
-                    {isOpen ? "Abierta" : "Cerrada"}
-                </span>
+                <div className="flex flex-wrap items-center gap-1">
+                    <span
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                            isOpen
+                                ? "bg-emerald-500/15 text-emerald-700"
+                                : "bg-muted text-muted-foreground"
+                        }`}
+                    >
+                        {isOpen ? "Abierta" : "Cerrada"}
+                    </span>
+                    {row.original.edited_after_close && (
+                        <span
+                            className="rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-700"
+                            title={
+                                row.original.last_edited_at
+                                    ? `Editada después del cierre: ${formatCashSessionDateTime(
+                                          row.original.last_edited_at
+                                      )}`
+                                    : "Editada después del cierre"
+                            }
+                        >
+                            Editada tras cierre
+                        </span>
+                    )}
+                </div>
             );
         },
     },

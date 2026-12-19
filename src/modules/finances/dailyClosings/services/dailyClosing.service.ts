@@ -28,6 +28,12 @@ class DailyClosingService {
         // El backend original expone POST, no PATCH.
         return apiClient.post(`${endpoints.DAILY_CLOSINGS.CLOSE}/${id}/close`);
     }
+
+    async recalculate(id: string): Promise<AxiosResponse<DailyClosing>> {
+        return apiClient.post(
+            `${endpoints.DAILY_CLOSINGS.RECALCULATE}/${id}/recalculate`
+        );
+    }
 }
 
 export const dailyClosingService = new DailyClosingService();

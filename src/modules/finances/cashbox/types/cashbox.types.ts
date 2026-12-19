@@ -107,6 +107,8 @@ export interface Cashbox {
     notes: string | null;
     opened_at: string | null;
     closed_at: string | null;
+    edited_after_close?: boolean | null;
+    last_edited_at?: string | null;
     created_at?: string | null;
     updated_at?: string | null;
     users?: User | null;

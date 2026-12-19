@@ -281,6 +281,11 @@ function SaleActions({
   const isCancelled = sale.status === sale_status.cancelled;
   const isCancellationPending =
     sale.status === sale_status.cancellation_pending;
+  const canEdit =
+    sale.status === sale_status.pending ||
+    sale.status === sale_status.paid ||
+    sale.status === sale_status.delivered;
+
   const canEmit =
     sale.status === sale_status.pending ||
     sale.status === sale_status.paid ||
@@ -315,7 +320,7 @@ function SaleActions({
 
           <DropdownMenuItem
             onClick={handleEdit}
-            disabled={sale.status !== sale_status.pending}
+            disabled={!canEdit}
             className="cursor-pointer"
           >
             <Pencil className="mr-2 h-4 w-4 text-sky-600" />

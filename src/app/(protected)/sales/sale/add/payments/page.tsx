@@ -29,7 +29,7 @@ import TicketFormModal from "@/modules/sales/sale/components/TicketFormModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CardPayment from "@/modules/sales/sale/components/CardPayment";
 import { useCustomerDisplayPublisher } from "@/modules/sales/sale/hooks/useCustomerDisplayPublisher";
-import { CheckCircle2, CreditCard, Plus, ReceiptText, ArrowLeft } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CreditCard, Plus, ReceiptText, ArrowLeft } from "lucide-react";
 
 type CreatedSale = SaleDetail & { notaPedidoBase64: string };
 
@@ -52,6 +52,9 @@ export default function PagoStep() {
 
     const [currencies, setCurrencies] = useState<Currency[]>([]);
     const [data, setData] = useState<Account[]>([]);
+    const [editContext, setEditContext] = useState<
+        SaleDetail["edit_context"] | null
+    >(null);
     const items = watch("items") ?? [];
     const payments = watch("payments") ?? [];
     const isAnonymous = watch("is_anonymous") === true;
@@ -139,6 +142,27 @@ export default function PagoStep() {
         fetchAccounts();
     }, []);
 
+    useEffect(() => {
+        if (!isEditing || !editingSaleId) return;
+
+        let cancelled = false;
+        const loadEditContext = async () => {
+            try {
+                const response = await saleService.getById(editingSaleId);
+                if (!cancelled) {
+                    setEditContext(response.data.edit_context ?? null);
+                }
+            } catch (error) {
+                console.error("No se pudo cargar el contexto de edición:", error);
+            }
+        };
+
+        void loadEditContext();
+        return () => {
+            cancelled = true;
+        };
+    }, [isEditing, editingSaleId]);
+
     const onSubmit = async (data: SaleForm) => {
         const saleTotalInCents = Math.round(
             data.items.reduce(
@@ -175,6 +199,38 @@ export default function PagoStep() {
         }
 
         const parsedCompany: Company = JSON.parse(storedCompany);
+
+        if (
+            isEditing &&
+            editContext &&
+            (editContext.closed_cash_session ||
+                editContext.daily_closing_recalculation_required)
+        ) {
+            const warnings: string[] = [];
+            if (editContext.closed_cash_session) {
+                warnings.push(
+                    "La caja original de esta venta ya está cerrada. Los pagos se actualizarán en esa misma sesión sin reabrirla; se conservará el monto declarado original y se recalculará la diferencia."
+                );
+            }
+            if (editContext.daily_closing_recalculation_required) {
+                warnings.push(
+                    "El cierre diario de esta fecha está cerrado y quedará marcado como desactualizado. Después de guardar deberás recalcularlo."
+                );
+            }
+
+            const confirmation = await Swal.fire({
+                title: "Editar venta con caja o cierre cerrado",
+                text: warnings.join(" "),
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, guardar cambios",
+                cancelButtonText: "Cancelar",
+            });
+
+            if (!confirmation.isConfirmed) {
+                return;
+            }
+        }
 
         try {
             const { customer_id, ...saleData } = data;
@@ -748,6 +804,40 @@ export default function PagoStep() {
                                 </div>
                             </div>
                         </div>
+
+                        {(createdSale?.edit_info?.closed_cash_session_edited ||
+                            createdSale?.edit_info?.daily_closing_recalculation_required) && (
+                            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+                                <div className="flex items-start gap-2">
+                                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                    <div className="space-y-1">
+                                        {createdSale?.edit_info?.closed_cash_session_edited && (
+                                            <p>
+                                                La caja original ya estaba cerrada. Los pagos se actualizaron en esa misma sesión sin reabrirla; el monto declarado original se conserva y la diferencia se refleja en el reporte de caja.
+                                            </p>
+                                        )}
+                                        {createdSale?.edit_info?.daily_closing_recalculation_required && (
+                                            <p>
+                                                El cierre diario de esta fecha quedó desactualizado. Debes pulsar <strong>Recalcular</strong> en Cierre diario.
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                {createdSale?.edit_info?.daily_closing_recalculation_required && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="mt-3 w-full"
+                                        onClick={() => {
+                                            setSuccessDialogOpen(false);
+                                            router.push("/finance/daily-closings");
+                                        }}
+                                    >
+                                        Ir a Cierre diario
+                                    </Button>
+                                )}
+                            </div>
+                        )}
 
                         <div className="grid gap-2">
                             {createdSale?.notaPedidoBase64 && (

@@ -185,6 +185,7 @@ export const endpoints = {
         OPEN: `${baseUrl}/daily-closings`,
         GET_BY_ID: `${baseUrl}/daily-closings`,
         CLOSE: `${baseUrl}/daily-closings`,
+        RECALCULATE: `${baseUrl}/daily-closings`,
     },
     PURCHASE_RETURNS: {
         GET_ALL: `${baseUrl}/purchase-returns`,

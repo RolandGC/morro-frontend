@@ -5,6 +5,21 @@ import { Warehouse } from "@/modules/core/warehouses/types/warehouse.types";
 import { User } from "@/modules/core/user/types/user.types";
 import { Currency } from "@/modules/finances/currency/types/currency.types";
 
+export interface SaleEditContext {
+  closed_cash_session: boolean;
+  closed_cash_session_id: string | null;
+  daily_closing_id: string | null;
+  daily_closing_recalculation_required: boolean;
+}
+
+export interface SaleEditInfo {
+  sale_edit_id: string | null;
+  closed_cash_session_id: string | null;
+  closed_cash_session_edited: boolean;
+  daily_closing_id: string | null;
+  daily_closing_recalculation_required: boolean;
+}
+
 export interface Sale {
   id: string;
   company_id: string;
@@ -34,6 +49,7 @@ export interface Sale {
   companies: Company;
   warehouses: Warehouse;
   notaPedidoBase64: string;
+  edit_info?: SaleEditInfo;
   users: User;
   issued_documents: IssuedDocument[];
   sale_items?: SaleItem[];
@@ -246,6 +262,8 @@ export interface SaleDetail {
   observations: string | null;
   can_edit?: boolean;
   edit_block_reason?: string | null;
+  edit_context?: SaleEditContext | null;
+  edit_info?: SaleEditInfo;
   discount?: number | string | null;
   discount_amount?: number | string | null;
   sale_payments?: SalePayment[];
