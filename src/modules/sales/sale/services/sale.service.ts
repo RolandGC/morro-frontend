@@ -38,6 +38,7 @@ class SaleService {
             timeout: SALE_WRITE_TIMEOUT,
         });
         return response;
+        
     }
     async delete(id: string) {
         const response = await apiClient.delete(`${endpoints.SALES.DELETE}/${id}`);
