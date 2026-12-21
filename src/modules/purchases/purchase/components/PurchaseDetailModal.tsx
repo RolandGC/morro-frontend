@@ -211,6 +211,7 @@ export default function PurchaseDetailModal({
                   <table className="w-full min-w-140 text-sm">
                     <thead>
                       <tr className="border-b text-left text-muted-foreground">
+                        <th className="px-2 py-2 font-medium">N°</th>
                         <th className="px-2 py-2 font-medium">Producto</th>
                         <th className="px-2 py-2 font-medium">Unidad</th>
                         <th className="px-2 py-2 text-right font-medium">Cantidad</th>
@@ -221,6 +222,7 @@ export default function PurchaseDetailModal({
                     <tbody>
                       {lineItems.map((item, index) => (
                         <tr key={item.id ?? `${item.product_id}-${index}`} className="border-b last:border-0">
+                          <td className="px-2 py-3 font-medium">{index + 1}</td>
                           <td className="px-2 py-3 font-medium">
                             <div className="flex flex-col gap-1">
                               <span>{purchaseItemName(item)}</span>
