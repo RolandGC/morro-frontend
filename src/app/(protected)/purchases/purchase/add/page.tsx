@@ -30,7 +30,15 @@ interface PurchaseFormProps {
     onSuccess?: () => void;
 }
 export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
-    const { isEditing, purchase, open, close, purchase_id } = usePurchaseStore();
+    const {
+        isEditing,
+        purchase,
+        purchase_id,
+        purchase_status,
+        edit_context,
+        edit_detail,
+        reset: resetPurchaseStore,
+    } = usePurchaseStore();
     const { notify: showToast } = useToast();
     const [supplier, setSupplier] = useState<Supplier[]>([])
     const [currency, setCurrency] = useState<Currency[]>([])
@@ -190,6 +198,27 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
     }, [purchase, isEditing, resetForm]);
 
     useEffect(() => {
+        if (!isEditing || !edit_detail) return;
+
+        const nextProducts: Record<number, Product> = {};
+        const nextUnits: Record<number, ProductUnit[]> = {};
+
+        edit_detail.purchase_items?.forEach((item, index) => {
+            if (item.products) {
+                nextProducts[index] = item.products;
+            }
+            if (item.product_units) {
+                nextUnits[index] = [item.product_units];
+            }
+        });
+
+         
+        setSelectedProducts(nextProducts);
+         
+        setProductUnits(nextUnits);
+    }, [edit_detail, isEditing]);
+
+    useEffect(() => {
         if (!openProduct || editingIndex === null) return;
 
         const frame = requestAnimationFrame(() => {
@@ -208,12 +237,44 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
         }
         const parsedCompany: Company = JSON.parse(storedCompany);
 
+        const isConfirmedEdit =
+            isEditing && purchase_status === "confirmed";
+        const editWarnings: string[] = [];
+        if (isConfirmedEdit) {
+            editWarnings.push(
+                "Se editará una compra confirmada: se ajustará el stock y el costo promedio actual, sin recalcular el costo de ventas histórico."
+            );
+            if (edit_context?.has_confirmed_returns) {
+                editWarnings.push(
+                    "Existen devoluciones confirmadas: no podrás reducir cantidades por debajo de lo ya devuelto."
+                );
+            }
+        }
         const result = await Swal.fire({
-            title: "¿Estás seguro?",
-            text: `Se agregará la compra "${purchase.reference_doc}".`,
-            icon: "info",
+            title: isEditing
+                ? "¿Guardar cambios de la compra?"
+                : "¿Estás seguro?",
+            text: isEditing
+                ? isConfirmedEdit
+                    ? editWarnings.join(" ")
+                    : `Se actualizará la compra "${purchase.reference_doc}".`
+                : `Se agregará la compra "${purchase.reference_doc}".`,
+            icon: isConfirmedEdit ? "warning" : "info",
+            input: isEditing ? "text" : undefined,
+            inputLabel: isEditing ? "Motivo de la edición" : undefined,
+            inputPlaceholder: isEditing
+                ? "Ej. corrección de cantidad/costo según factura"
+                : undefined,
+            inputValidator: isEditing
+                ? (value: string) =>
+                      !value || !String(value).trim()
+                          ? "Ingrese el motivo de la edición"
+                          : undefined
+                : undefined,
             showCancelButton: true,
-            confirmButtonText: "Sí, agregar",
+            confirmButtonText: isEditing
+                ? "Guardar cambios"
+                : "Sí, agregar",
             cancelButtonText: "Cancelar",
             reverseButtons: true,
             customClass: {
@@ -248,16 +309,23 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                 return;
             }
 
-            const { purchase_series_id, ...purchasePayload } = data;
-
             let response;
 
             if (isEditing && purchase_id) {
-                response = await purchaseService.update(
-                    purchase_id ?? '',
-                    purchasePayload
-                );
+                const editReason =
+                    result.value !== undefined
+                        ? String(result.value).trim()
+                        : undefined;
+                response = await purchaseService.update(purchase_id, {
+                    supplier_id: data.supplier_id,
+                    exchange_rate: data.exchange_rate,
+                    reference_doc: data.reference_doc,
+                    purchase_date: data.purchase_date,
+                    items: data.items,
+                    edit_reason: editReason,
+                });
             } else {
+                const { purchase_series_id, ...purchasePayload } = data;
                 response = await purchaseService.create({
                     ...purchasePayload,
                     ...(purchase_series_id
@@ -277,6 +345,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                 );
 
                 resetForm(defaultValues);
+                resetPurchaseStore();
                 router.push("/purchases/purchase")
             }
 
@@ -457,6 +526,7 @@ export default function PurchaseAddPage({ onSuccess }: PurchaseFormProps) {
                                 }))}
                                 onSelect={field.onChange}
                                 error={errors.currency_id}
+                                disabled={isEditing}
                             />
                         )}
                     />

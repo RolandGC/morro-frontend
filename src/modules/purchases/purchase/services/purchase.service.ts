@@ -1,5 +1,5 @@
 import apiClient from "@/hooks/useAxios";
-import { Purchase, PurchaseQueryParams } from "../types/purchase.types";
+import { Purchase, PurchaseDetail, PurchaseQueryParams } from "../types/purchase.types";
 import { endpoints } from "@/config/endPoints";
 import { AxiosResponse } from "axios";
 import { PaginationResponse } from "@/types/types";
@@ -16,11 +16,14 @@ class PurchaseService {
         const response = await apiClient.post(endpoints.PURCHASES.CREATE, purchase);
         return response;
     }
-    async getById(id: string): Promise<AxiosResponse<Purchase>> {
-        const response = await apiClient.get(`${endpoints.PURCHASES.GET_BY_ID}/${id}`);
+    async getById(id: string): Promise<AxiosResponse<PurchaseDetail>> {
+        const response = await apiClient.get<PurchaseDetail>(`${endpoints.PURCHASES.GET_BY_ID}/${id}`);
         return response;
     }
-    async update(id: string, purchase: PurchaseForm): Promise<AxiosResponse<Purchase>> {
+    async update(
+        id: string,
+        purchase: Partial<PurchaseForm> & { edit_reason?: string }
+    ): Promise<AxiosResponse<Purchase>> {
         const response = await apiClient.patch(`${endpoints.PURCHASES.UPDATE}/${id}`, purchase);
         return response;
     }

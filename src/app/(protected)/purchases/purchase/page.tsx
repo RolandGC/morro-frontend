@@ -11,6 +11,7 @@ import { usePurchaseStore } from "@/modules/purchases/purchase/store/purchase.st
 import { useRouter } from "next/navigation"
 import { Spinner } from "@/components/Spinner"
 import { getSelectedCompanyId } from "@/modules/reports/utils/company"
+import { usePermission } from "@/hooks/usePermission"
 
 export default function PurchasePage() {
     const [data, setData] = useState<Purchase[]>([])
@@ -19,6 +20,7 @@ export default function PurchasePage() {
     const [filterLoading, setFilterLoading] = useState(false);
     const { openCreate } = usePurchaseStore()
     const router = useRouter();
+    const { can } = usePermission();
 
     const [purchaseFilter, setPurchaseFilter] = useState<PurchaseQueryParams>({
         page: 1,
@@ -97,7 +99,7 @@ export default function PurchasePage() {
             </div>
 
             <PurchaseDataTable
-                columns={getColumns({ fetchData })}
+                columns={getColumns({ fetchData, canEdit: can("purchases.update") })}
                 data={data}
                 filter={purchaseFilter}
                 handleFilter={handleFilter}

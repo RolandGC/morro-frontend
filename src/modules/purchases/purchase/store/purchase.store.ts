@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { Purchase, PurchaseItem } from "../types/purchase.types";
+import { Purchase, PurchaseDetail, PurchaseEditContext, PurchaseItem } from "../types/purchase.types";
 import { PurchaseForm } from "../validators/purchaseSchema";
 
 const initialState: PurchaseForm = {
@@ -21,9 +21,17 @@ interface PurchaseStore {
   purchases: Purchase[];
 
   openCreate: () => void;
+  purchase_status: Purchase["status"] | null;
+  edit_context: PurchaseEditContext | null;
+  edit_detail: PurchaseDetail | null;
   openEdit: (
     purchase: PurchaseForm,
-    purchase_id: string | null
+    purchase_id: string | null,
+    meta?: {
+      status?: Purchase["status"] | null;
+      edit_context?: PurchaseEditContext | null;
+      detail?: PurchaseDetail | null;
+    }
   ) => void;
   close: () => void;
   reset: () => void;
@@ -49,6 +57,9 @@ export const usePurchaseStore = create<PurchaseStore>((set) => ({
   isEditing: false,
   purchase: initialState,
   purchase_id: null,
+  purchase_status: null,
+  edit_context: null,
+  edit_detail: null,
   purchases: [],
 
   openCreate: () =>
@@ -57,14 +68,20 @@ export const usePurchaseStore = create<PurchaseStore>((set) => ({
       isEditing: false,
       purchase: initialState,
       purchase_id: null,
+      purchase_status: null,
+      edit_context: null,
+      edit_detail: null,
     }),
 
-  openEdit: (purchase, purchase_id) =>
+  openEdit: (purchase, purchase_id, meta) =>
     set({
       open: true,
       isEditing: true,
       purchase,
       purchase_id,
+      purchase_status: meta?.status ?? null,
+      edit_context: meta?.edit_context ?? null,
+      edit_detail: meta?.detail ?? null,
     }),
 
   close: () =>
@@ -76,6 +93,9 @@ export const usePurchaseStore = create<PurchaseStore>((set) => ({
     set({
       purchase: initialState,
       purchase_id: null,
+      purchase_status: null,
+      edit_context: null,
+      edit_detail: null,
       isEditing: false,
     }),
 

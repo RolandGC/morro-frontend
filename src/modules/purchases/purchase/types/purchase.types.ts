@@ -7,6 +7,35 @@ import { User } from "@/modules/core/user/types/user.types";
 import { Product, ProductUnit } from "@/modules/inventory/products/types/produc.type";
 
 
+export interface PurchaseEditContext {
+  is_confirmed: boolean;
+  has_confirmed_returns: boolean;
+  pending_returns_count: number;
+  inventory_affected: boolean;
+}
+
+export interface PurchaseInventoryAdjustment {
+  product_id: string;
+  product_name: string | null;
+  old_base_quantity: number;
+  new_base_quantity: number;
+  quantity_before: number;
+  quantity_after: number;
+  avg_cost_before: number;
+  avg_cost_after: number;
+  old_purchase_value: number;
+  new_purchase_value: number;
+  stock_value_before: number;
+  stock_value_after: number;
+  value_adjustment: number;
+  kardex_id: string | null;
+}
+
+export interface PurchaseEditInfo {
+  purchase_edit_id: string;
+  inventory_adjustments: PurchaseInventoryAdjustment[];
+}
+
 export interface PurchaseItem {
   id: string;
   purchase_id: string;
@@ -52,6 +81,10 @@ export interface Purchase {
   warehouses: Warehouse;
   currencies: Currency;
   users: User;
+  can_edit?: boolean;
+  edit_block_reason?: string | null;
+  edit_context?: PurchaseEditContext | null;
+  edit_info?: PurchaseEditInfo;
 }
 
 export interface PurchaseQueryParams {
@@ -128,6 +161,10 @@ export interface PurchaseDetail {
   warehouses: Warehouse;
   currencies: Currency;
   users: User;
+  can_edit?: boolean;
+  edit_block_reason?: string | null;
+  edit_context?: PurchaseEditContext | null;
+  edit_info?: PurchaseEditInfo;
 
   purchase_items: PurchaseItem[];
 }
