@@ -125,6 +125,11 @@ const data = {
           url: "/inventory/stock_adjustments",
           permission: "stock-adjustments.read",
         },
+        {
+          title: "Transferencias",
+          url: "/inventory/stock_movements",
+          permission: "stock-movements.read",
+        },
       ],
     },
 
