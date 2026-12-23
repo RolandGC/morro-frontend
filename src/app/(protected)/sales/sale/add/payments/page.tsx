@@ -33,6 +33,8 @@ import { AlertTriangle, CheckCircle2, CreditCard, Plus, ReceiptText, ArrowLeft }
 
 type CreatedSale = SaleDetail & { notaPedidoBase64: string };
 
+const AUTO_CONFIRM_SALES = true;
+
 export default function PagoStep() {
     const router = useRouter();
     const cashSessionId = useCashSessionStore(
@@ -265,7 +267,10 @@ export default function PagoStep() {
             const response =
                 isEditing && editingSaleId
                     ? await saleService.update(editingSaleId, payload)
-                    : await saleService.create(payload);
+                    : await saleService.create({
+                          ...payload,
+                          auto_confirm: AUTO_CONFIRM_SALES,
+                      });
 
             if (response.status === 201 || response.status === 200) {
                 let saleWithNote = response.data as unknown as CreatedSale;
@@ -809,7 +814,10 @@ export default function PagoStep() {
                                     <p className="text-sm text-muted-foreground">
                                         {createdSale?.status === sale_status.pending
                                             ? "La venta quedó pendiente. Puedes confirmarla o emitir la boleta desde aquí."
-                                            : "La venta se registró correctamente."}
+                                            : createdSale?.status === sale_status.paid ||
+                                                createdSale?.status === sale_status.delivered
+                                              ? "La venta se registró y confirmó correctamente."
+                                              : "La venta se registró correctamente."}
                                     </p>
                                 </div>
                             </div>
