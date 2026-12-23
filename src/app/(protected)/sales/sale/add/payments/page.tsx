@@ -752,6 +752,19 @@ export default function PagoStep() {
                                 "❌ ERRORES DE VALIDACIÓN:",
                                 errors
                             );
+                            const itemErrors = Array.isArray(errors.items)
+                                ? errors.items
+                                : [];
+                            const hasInvalidUnitPrice = itemErrors.some(
+                                (item) =>
+                                    Boolean(item?.unit_price?.message)
+                            );
+                            showToast(
+                                hasInvalidUnitPrice
+                                    ? "El precio unitario debe ser mayor que 0 si el ítem no es una bonificación."
+                                    : "Revisa los datos de la venta antes de guardar.",
+                                "error"
+                            );
                         }
                     )}
                     className="w-full min-w-44 sm:w-auto"

@@ -1,7 +1,8 @@
 import { sale_type } from "@/types/types";
 import { z } from "zod";
 
-export const saleItemSchema = z.object({
+export const saleItemSchema = z
+  .object({
   product_id: z.uuid("Debe seleccionar un producto"),
 
   product_unit_id: z.uuid("Debe seleccionar una unidad de producto"),
@@ -27,7 +28,17 @@ export const saleItemSchema = z.object({
     .min(0, "El subtotal no puede ser negativo"),
 
   is_bonus: z.boolean(),
-});
+})
+  .superRefine((item, ctx) => {
+    if (!item.is_bonus && item.unit_price <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["unit_price"],
+        message:
+          "El precio unitario debe ser mayor que 0 si el ítem no es una bonificación.",
+      });
+    }
+  });
 
 export const salePaymentSchema = z.object({
   payment_account_id: z.uuid("Debe seleccionar una cuenta de pago"),
@@ -132,7 +143,8 @@ export function normalizeSaleForm(draft: SaleForm | null | undefined): SaleForm 
       ...item,
       quantity: toNumber(item.quantity, 1),
       unit_quantity: toNumber(item.unit_quantity, 1),
-      unit_price: toNumber(item.unit_price, 0),
+      unit_price:
+        item.is_bonus === true ? 0 : toNumber(item.unit_price, 0),
       igv_amount: toNumber(item.igv_amount, 0),
       subtotal: toNumber(item.subtotal, 0),
     })),

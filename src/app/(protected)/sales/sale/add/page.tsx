@@ -119,6 +119,7 @@ export default function SaleAddPage() {
     }, []);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const bonusPriceBackupRef = useRef<Map<string, number>>(new Map());
 
     const getProductUnit = (product: Product, unitId?: string) => {
         return product.product_units?.find((unit) => unit.id === unitId);
@@ -370,6 +371,54 @@ export default function SaleAddPage() {
             shouldDirty: true,
             shouldTouch: true,
         });
+    };
+
+    const handleToggleBonus = (index: number, checked: boolean) => {
+        const item = getValues(`items.${index}`);
+        if (!item) return;
+
+        const fieldId = fields[index]?.id ?? String(index);
+        const product = products.find((p) => p.id === item.product_id);
+
+        if (checked) {
+            const currentPrice = Number(item.unit_price ?? 0);
+            if (currentPrice > 0) {
+                bonusPriceBackupRef.current.set(fieldId, currentPrice);
+            }
+
+            setValue(`items.${index}.is_bonus`, true, {
+                shouldValidate: true,
+                shouldDirty: true,
+                shouldTouch: true,
+            });
+            setValue(`items.${index}.unit_price`, 0, {
+                shouldValidate: true,
+                shouldDirty: true,
+                shouldTouch: true,
+            });
+            return;
+        }
+
+        const backedUpPrice = bonusPriceBackupRef.current.get(fieldId);
+        const fallbackPrice = Number(product?.unit_price ?? 0);
+        bonusPriceBackupRef.current.delete(fieldId);
+
+        setValue(`items.${index}.is_bonus`, false, {
+            shouldValidate: true,
+            shouldDirty: true,
+            shouldTouch: true,
+        });
+        setValue(
+            `items.${index}.unit_price`,
+            backedUpPrice && backedUpPrice > 0
+                ? backedUpPrice
+                : fallbackPrice,
+            {
+                shouldValidate: true,
+                shouldDirty: true,
+                shouldTouch: true,
+            }
+        );
     };
 
     // --- Mejora 5: eliminar con posibilidad de deshacer ---
@@ -700,6 +749,11 @@ export default function SaleAddPage() {
                                     const isJustAdded =
                                         `${item.product_id}-${item.product_unit_id}` ===
                                         justAddedKey;
+                                    const itemErrors = Array.isArray(errors.items)
+                                        ? errors.items[index]
+                                        : undefined;
+                                    const unitPriceError =
+                                        itemErrors?.unit_price?.message;
                                     return (
                                         <div
                                             key={fields[index]?.id}
@@ -722,6 +776,14 @@ export default function SaleAddPage() {
                                                     item.unit_price ??
                                                         product.unit_price
                                                 )}
+                                                isBonus={item.is_bonus === true}
+                                                onToggleBonus={(checked) =>
+                                                    handleToggleBonus(
+                                                        index,
+                                                        checked
+                                                    )
+                                                }
+                                                unitPriceError={unitPriceError}
                                                 availableStock={getAvailableStock(
                                                     product
                                                 )}
