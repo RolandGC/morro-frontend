@@ -68,6 +68,50 @@ export async function fetchSourceStock(
     }
 }
 
+/**
+ * Carga todas las existencias de un `(empresa_origen, almacén_origen)` en un
+ * mapa `product_id -> cantidad` para mostrar disponibilidad y deshabilitar
+ * productos sin stock en el selector.
+ */
+export async function fetchSourceStockMap(
+    sourceCompanyId: string,
+    sourceWarehouseId: string
+): Promise<Record<string, number> | null> {
+    try {
+        const map: Record<string, number> = {};
+        const limit = 100;
+        let page = 1;
+        let totalPages = 1;
+
+        do {
+            const response = await warehouseStockService.getAll({
+                company_id: sourceCompanyId,
+                warehouse_id: sourceWarehouseId,
+                limit,
+                page,
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Respuesta inesperada al consultar stock");
+            }
+
+            for (const record of response.data.data) {
+                map[record.product_id] =
+                    (map[record.product_id] ?? 0) +
+                    Number(record.quantity ?? 0);
+            }
+
+            totalPages = response.data.meta.totalPages;
+            page += 1;
+        } while (page <= totalPages);
+
+        return map;
+    } catch (error) {
+        console.error("Error consultando stock del almacén de origen:", error);
+        return null;
+    }
+}
+
 function buildStockMessage(
     availableBase: number,
     factor: number,

@@ -72,7 +72,8 @@ export default function StockMovementsPage() {
     );
 
     const sourceOptions = useMemo(
-        () => (context ? getSourceOptions(companies, warehouses, context) : []),
+        () =>
+            context ? getSourceOptions(companies, warehouses, context) : [],
         [companies, warehouses, context]
     );
 
@@ -97,7 +98,7 @@ export default function StockMovementsPage() {
         try {
             const response = await stockMovementService.getAll({
                 ...filter,
-                company_id: companyId ?? undefined,
+                company_id: undefined,
             });
 
             if (response.status !== 200) {
@@ -139,14 +140,13 @@ export default function StockMovementsPage() {
 
     useEffect(() => {
         const loadCatalogs = async () => {
-            const [companyResult, warehouseResult, userResult] =
+            const [companyResult, warehouseResult] =
                 await Promise.allSettled([
-                    companyService.getAllCompanies({
+                    companyService.getAllCompaniesNofilter({
                         is_active: true,
                         limit: 100,
                     }),
                     warehouseService.getAll({ is_active: true, limit: 100 }),
-                    userService.getAll({ is_active: true, limit: 100 }),
                 ]);
 
             if (companyResult.status === "fulfilled") {
@@ -165,18 +165,6 @@ export default function StockMovementsPage() {
             } else {
                 console.error("Error cargando almacenes:", warehouseResult.reason);
                 notify("No se pudieron cargar los almacenes", "error");
-            }
-
-            if (userResult.status === "fulfilled") {
-                if (userResult.value.status === 200) {
-                    setUsers(userResult.value.data.data);
-                }
-            } else {
-                // El listado y el detalle muestran el UUID como respaldo.
-                console.warn(
-                    "No se pudo cargar el catálogo de usuarios:",
-                    userResult.reason
-                );
             }
 
             setCatalogsLoading(false);
@@ -199,7 +187,7 @@ export default function StockMovementsPage() {
         <div className="container mx-auto space-y-4 px-4 py-6">
             <PageHeader
                 title="Transferencias de stock"
-                description="Recibe productos en tu almacén activo desde almacenes de otras empresas, sin generar documentos de venta, notas de pedido ni comprobantes de pago."
+                description="Recibe productos en tu almacén activo desde cualquier almacén registrado, sin generar documentos de venta, notas de pedido ni comprobantes de pago."
                 icon={ArrowLeftRight}
                 actions={
                     <RequirePermission permission="stock-movements.create">
@@ -211,7 +199,7 @@ export default function StockMovementsPage() {
                                     ? undefined
                                     : !context
                                       ? "No se pudo resolver la empresa y el almacén de destino de la sesión"
-                                      : "No hay almacenes de otras empresas como origen"
+                                      : "No hay almacenes registrados como origen"
                             }
                         >
                             <Plus className="mr-1.5 size-4" />
@@ -238,8 +226,8 @@ export default function StockMovementsPage() {
                 <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                     <AlertCircle className="mt-0.5 size-4 shrink-0" />
                     <p>
-                        No hay almacenes activos de otras empresas disponibles
-                        como origen para recibir productos en {context.companyName}.
+                        No hay almacenes activos registrados como origen para
+                        recibir productos en {context.companyName}.
                     </p>
                 </div>
             )}

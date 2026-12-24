@@ -18,13 +18,13 @@ import { EmptyState } from "@/components/empty-state";
 import { useToast } from "@/hooks/useToast";
 import { formatNumber } from "@/lib/format";
 import { confirmAction } from "@/lib/swal";
-import ProductSelector from "@/modules/inventory/products/components/ProductSelector";
 import { productUnitService } from "@/modules/inventory/products/services/producUnit.service";
 import type {
     Product,
     ProductUnit,
 } from "@/modules/inventory/products/types/produc.type";
 
+import StockProductSelector from "./StockProductSelector";
 import { stockMovementService } from "../services/stockMovement.service";
 import { useStockMovementStore } from "../store/stockMovement.store";
 import {
@@ -38,6 +38,7 @@ import type {
 } from "../utils/stockMovementContext";
 import {
     fetchSourceStock,
+    fetchSourceStockMap,
     formatAvailableStock,
     getConversionFactor,
     validateSourceStockAvailability,
@@ -74,18 +75,18 @@ function StockMovementForm({
     const [baseUnitByProduct, setBaseUnitByProduct] = useState<
         Record<string, string>
     >({});
-    const [stockByProduct, setStockByProduct] = useState<
+    const [sourceStockByProduct, setSourceStockByProduct] = useState<
         Record<string, number>
     >({});
-    const [stockLoading, setStockLoading] = useState<Record<string, boolean>>(
-        {}
-    );
+    const [sourceStockLoading, setSourceStockLoading] = useState(false);
+    const [stockError, setStockError] = useState<string | null>(null);
+    const [selectedSourceKey, setSelectedSourceKey] = useState("");
     const [rowStockErrors, setRowStockErrors] = useState<
         Record<string, string>
     >({});
 
     const unitRequestRef = useRef<Record<string, number>>({});
-    const stockRequestRef = useRef<Record<string, number>>({});
+    const productRequestRef = useRef<Record<string, number>>({});
     const sourceEpochRef = useRef(0);
     const productInputRefs = useRef<Record<string, HTMLInputElement | null>>(
         {}
@@ -99,108 +100,133 @@ function StockMovementForm({
         control,
         setValue,
         getValues,
+        clearErrors,
         formState: { errors, isSubmitting },
     } = useForm<StockMovementForm>({
         resolver: zodResolver(stockMovementSchema),
         defaultValues: emptyForm,
     });
 
-    const { fields, append, remove } = useFieldArray({
+    const { fields, append, remove, replace } = useFieldArray({
         control,
         name: "items",
     });
 
+    useEffect(() => {
+        console.log("selec", fields)
+    },[fields]);
+    
     const watchedItems = useWatch({ control, name: "items" }) ?? [];
-    const sourceWarehouseId = useWatch({
-        control,
-        name: "source_warehouse_id",
-    });
     const selectedSource = sourceOptions.find(
-        (option) => option.warehouseId === sourceWarehouseId
+        (option) => option.id === selectedSourceKey
     );
+    const sourceCompanyMissing = Boolean(selectedSource && !selectedSource.companyId);
 
-    const clearStockCaches = useCallback(() => {
-        sourceEpochRef.current += 1;
-        setStockByProduct({});
-        setStockLoading({});
-        setRowStockErrors({});
-    }, []);
+    /** Carga el stock completo del `(empresa_origen, almacén_origen)` seleccionado. */
+    const loadSourceStock = useCallback(
+        async (source: SourceOption) => {
+            if (!source.companyId) {
+                const message = `No se pudo determinar la empresa dueña del almacén "${source.warehouseName}". No se puede consultar su stock.`;
+                setStockError(message);
+                setSourceStockByProduct({});
+                notify(message, "error");
+                return;
+            }
 
-    const loadProductStock = useCallback(
-        async (
-            productId: string,
-            source: SourceOption
-        ): Promise<number | null> => {
-            const epoch = sourceEpochRef.current;
-            const request = (stockRequestRef.current[productId] ?? 0) + 1;
-            stockRequestRef.current[productId] = request;
-            setStockLoading((previous) => ({ ...previous, [productId]: true }));
+            const epoch = ++sourceEpochRef.current;
+            setSourceStockLoading(true);
+            setStockError(null);
 
             try {
-                const total = await fetchSourceStock(
+                const map = await fetchSourceStockMap(
                     source.companyId,
-                    source.warehouseId,
-                    productId
+                    source.warehouseId
                 );
 
-                if (total === null) {
-                    notify(
-                        `No se pudo validar el stock en "${source.warehouseName}"`,
-                        "error"
-                    );
-                    return null;
+                if (epoch !== sourceEpochRef.current) return;
+
+                if (map === null) {
+                    const message = `No se pudo consultar el stock en "${source.warehouseName}" (${source.companyName}). Intente nuevamente.`;
+                    setStockError(message);
+                    setSourceStockByProduct({});
+                    notify(message, "error");
+                    return;
                 }
 
-                if (
-                    epoch === sourceEpochRef.current &&
-                    stockRequestRef.current[productId] === request
-                ) {
-                    setStockByProduct((previous) => ({
-                        ...previous,
-                        [productId]: total,
-                    }));
-                }
-
-                return total;
+                setSourceStockByProduct(map);
             } finally {
-                if (
-                    epoch === sourceEpochRef.current &&
-                    stockRequestRef.current[productId] === request
-                ) {
-                    setStockLoading((previous) => ({
-                        ...previous,
-                        [productId]: false,
-                    }));
+                if (epoch === sourceEpochRef.current) {
+                    setSourceStockLoading(false);
                 }
             }
         },
         [notify]
     );
 
-    /** Al cambiar el almacén de origen se invalida y recarga todo el stock cacheado. */
+    /** Consulta stock fresco de un producto en el origen seleccionado. */
+    const loadProductStock = useCallback(
+        async (
+            productId: string,
+            source: SourceOption
+        ): Promise<number | null> => {
+            const epoch = sourceEpochRef.current;
+            const request = (productRequestRef.current[productId] ?? 0) + 1;
+            productRequestRef.current[productId] = request;
+
+            const total = await fetchSourceStock(
+                source.companyId,
+                source.warehouseId,
+                productId
+            );
+
+            if (total === null) {
+                notify(
+                    `No se pudo validar el stock en "${source.warehouseName}"`,
+                    "error"
+                );
+                return null;
+            }
+
+            if (
+                epoch === sourceEpochRef.current &&
+                productRequestRef.current[productId] === request
+            ) {
+                setSourceStockByProduct((previous) => ({
+                    ...previous,
+                    [productId]: total,
+                }));
+            }
+
+            return total;
+        },
+        [notify]
+    );
+
+    /** Invalida stock, unidades y productos seleccionados de un origen anterior. */
+    const clearOriginState = () => {
+        sourceEpochRef.current += 1;
+        replace([]);
+        setUnitsByProduct({});
+        setBaseUnitByProduct({});
+        setSourceStockByProduct({});
+        setStockError(null);
+        setRowStockErrors({});
+        clearErrors(["source_warehouse_id", "items"]);
+    };
+
+    /** Al cambiar el origen se invalida y recarga el stock de su par exacto. */
     const handleSourceWarehouseChange = (
         onChange: (id: string) => void,
-        warehouseId: string
+        sourceKey: string
     ) => {
-        onChange(warehouseId);
-        clearStockCaches();
+        const source = sourceOptions.find((option) => option.id === sourceKey);
+        clearOriginState();
+        setSelectedSourceKey(sourceKey);
 
-        const source = sourceOptions.find(
-            (option) => option.warehouseId === warehouseId
-        );
-        if (!source) return;
-
-        const productIds = Array.from(
-            new Set(
-                (getValues("items") ?? [])
-                    .map((item) => item.product_id)
-                    .filter(Boolean)
-            )
-        );
-
-        productIds.forEach((productId) => {
-            void loadProductStock(productId, source);
-        });
+        if (source) {
+            onChange(source.warehouseId);
+            void loadSourceStock(source);
+        }
     };
 
     useEffect(() => {
@@ -236,7 +262,7 @@ function StockMovementForm({
 
     const getRowAvailability = (index: number) => {
         const productId = watchedItems[index]?.product_id ?? "";
-        const baseStock = stockByProduct[productId];
+        const baseStock = sourceStockByProduct[productId];
 
         if (!productId || baseStock === undefined) return null;
 
@@ -293,8 +319,8 @@ function StockMovementForm({
 
     /**
      * Consulta stock real en `(empresa_origen, almacén_origen)` antes de
-     * permitir agregar el producto sin mezclar existencias de la empresa
-     * destino ni de otros almacenes.
+     * permitir agregar el producto sin mezclar existencias del destino ni de
+     * otros almacenes.
      */
     const handleProductSelect = async (index: number, product: Product) => {
         const fieldId = fields[index]?.id;
@@ -308,8 +334,7 @@ function StockMovementForm({
         };
 
         if (!selectedSource) {
-            const message =
-                "Selecciona primero el almacén de origen de otra empresa.";
+            const message = "Selecciona primero el almacén de origen.";
             setError(message);
             notify(message, "error");
             return;
@@ -338,10 +363,9 @@ function StockMovementForm({
         }
 
         if (available <= 0) {
-            const factor = getConversionFactor(initialDefault?.conversion_factor);
             const message = `Sin stock disponible en "${selectedSource.warehouseName}" (${selectedSource.companyName}). ${formatAvailableStock(
                 available,
-                factor,
+                getConversionFactor(initialDefault?.conversion_factor),
                 initialDefault?.name ?? product.unit_base ?? "unidad",
                 product.unit_base ?? "unidad base"
             )}`;
@@ -488,30 +512,39 @@ function StockMovementForm({
     const onSubmit = async (form: StockMovementForm) => {
         if (!context) {
             notify(
-                "No se pudo determinar la empresa y el almacén de destino de la sesión",
+                "No se pudo determinar el contexto de la sesión",
                 "error"
             );
             return;
         }
 
-        const source = sourceOptions.find(
+        const source = selectedSource ?? sourceOptions.find(
             (option) =>
                 option.warehouseId === form.source_warehouse_id &&
-                option.companyId !== context.companyId &&
                 option.warehouseId !== context.warehouseId
         );
 
         if (!source) {
             notify(
-                "El almacén de origen debe pertenecer a otra empresa distinta al destino",
+                "El almacén de origen no puede ser el mismo que el destino",
+                "error"
+            );
+            return;
+        }
+
+        if (!source.companyId) {
+            notify(
+                `No se pudo determinar la empresa de "${source.warehouseName}"`,
                 "error"
             );
             return;
         }
 
         try {
-            // 1. Validar stock disponible en origen.
-            if (!(await validateStock(form, source))) {
+            // 1. Validar stock actualizado.
+            const stockIsValid = await validateStock(form, source);
+
+            if (!stockIsValid) {
                 notify(
                     "Revise el stock disponible en el almacén de origen",
                     "error"
@@ -519,8 +552,8 @@ function StockMovementForm({
                 return;
             }
 
-            // 2. Registrar el traspaso.
-            const createResponse = await stockMovementService.create({
+            // 2. Crear transferencia.
+            const response = await stockMovementService.create({
                 source_warehouse_id: source.warehouseId,
                 target_warehouse_id: context.warehouseId,
                 source_company_id: source.companyId,
@@ -536,18 +569,20 @@ function StockMovementForm({
             });
 
             if (
-                createResponse.status !== 200 &&
-                createResponse.status !== 201
+                response.status !== 200 &&
+                response.status !== 201
             ) {
-                throw new Error("No se pudo registrar el traspaso");
+                throw new Error(
+                    "No se pudo registrar el traspaso."
+                );
             }
 
-            // 3. Obtener el ID del traspaso recién creado.
-            const movementId = createResponse.data.id;
+            // 3. Obtener ID del traspaso creado.
+            const movementId = response.data?.id;
 
             if (!movementId) {
                 throw new Error(
-                    "El traspaso fue registrado, pero no se recibió su identificador para confirmarlo."
+                    "El traspaso fue creado, pero la API no devolvió su ID. No se puede confirmar automáticamente."
                 );
             }
 
@@ -560,18 +595,27 @@ function StockMovementForm({
                 completeResponse.status !== 201
             ) {
                 throw new Error(
-                    "El traspaso fue registrado, pero no se pudo confirmar."
+                    "El traspaso fue creado, pero no pudo confirmarse."
                 );
             }
 
-            // 5. Confirmación exitosa.
-            notify("Traspaso realizado y confirmado correctamente", "success");
+            // 5. Éxito solamente después de confirmar.
+            notify(
+                "Traspaso realizado y confirmado correctamente",
+                "success"
+            );
 
+            // 6. Cerrar modal.
             onClose();
+
+            // 7. Actualizar listado.
             triggerRefresh();
 
         } catch (error) {
-            console.error("Error registrando o confirmando transferencia:", error);
+            console.error(
+                "Error registrando o confirmando transferencia:",
+                error
+            );
 
             notify(
                 getApiErrorMessage(
@@ -583,16 +627,13 @@ function StockMovementForm({
         }
     };
 
-
-    const isLoadingStock = Object.values(stockLoading).some(Boolean);
-
     const submitForm = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         void handleSubmit(onSubmit)(event);
     };
 
     const sourceSelectOptions = sourceOptions.map((option) => ({
-        id: option.warehouseId,
+        id: option.id,
         name: `${option.warehouseName} — ${option.companyName}`,
     }));
 
@@ -619,8 +660,8 @@ function StockMovementForm({
                 ) : sourceOptions.length === 0 ? (
                     <EmptyState
                         icon={AlertCircle}
-                        title="No hay almacenes de otras empresas disponibles"
-                        description="Para retirar productos debe existir al menos un almacén activo que pertenezca a otra empresa."
+                        title="No hay almacenes de origen disponibles"
+                        description="Debe existir al menos un almacén activo distinto al de tu sesión para realizar la transferencia."
                     />
                 ) : (
                     <form onSubmit={submitForm} className="flex flex-col gap-5">
@@ -628,19 +669,12 @@ function StockMovementForm({
                             <Info className="mt-0.5 size-4 shrink-0" />
                             <p>
                                 Siempre recibes los productos en tu almacén
-                                actual (destino automático). Selecciona como{" "}
-                                <strong className="text-foreground">origen</strong>{" "}
-                                un almacén de otra empresa; el traspaso se
-                                registrará como{" "}
-                                <strong className="text-foreground">
-                                  intercompañía
-                                </strong>{" "}
-                                en estado{" "}
-                                <strong className="text-foreground">
-                                  pendiente
-                                </strong>{" "}
-                                y al confirmarse descontará el stock del origen
-                                e incrementará el del destino.
+                                actual (destino automático). Puedes elegir
+                                cualquier almacén registrado como{" "}
+                                <strong className="text-foreground">origen</strong>;
+                                el stock mostrado y validado corresponde
+                                exclusivamente a ese almacén. Al confirmarse,
+                                descontará el origen e incrementará el destino.
                             </p>
                         </div>
 
@@ -662,9 +696,9 @@ function StockMovementForm({
                                 control={control}
                                 render={({ field }) => (
                                     <SimpleSelector
-                                        label="Almacén de origen (otra empresa)"
+                                        label="Almacén de origen (consultar stock)"
                                         options={sourceSelectOptions}
-                                        value={field.value || undefined}
+                                        value={selectedSourceKey}
                                         onSelect={(id) =>
                                             handleSourceWarehouseChange(
                                                 field.onChange,
@@ -680,7 +714,7 @@ function StockMovementForm({
                         <InputText
                             name="notes"
                             label="Notas (opcional)"
-                            placeholder="Ej. Reabastecimiento desde otra empresa"
+                            placeholder="Ej. Reabastecimiento desde otro almacén"
                             register={register}
                             error={errors.notes}
                         />
@@ -692,9 +726,19 @@ function StockMovementForm({
                                         Productos a trasladar
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        {selectedSource
-                                            ? `El stock disponible se consulta en "${selectedSource.warehouseName}" (${selectedSource.companyName}) y descuenta las cantidades ya agregadas.`
-                                            : "Selecciona primero el almacén de origen para validar el stock."}
+                                        {!selectedSource
+                                            ? "Selecciona el almacén de origen para consultar su stock."
+                                            : sourceCompanyMissing
+                                              ? stockError
+                                              : sourceStockLoading
+                                                ? `Consultando stock en "${selectedSource.warehouseName}" (${selectedSource.companyName})...`
+                                                : stockError
+                                                  ? stockError
+                                                  : Object.keys(
+                                                        sourceStockByProduct
+                                                    ).length === 0
+                                                    ? `El almacén "${selectedSource.warehouseName}" (${selectedSource.companyName}) no tiene existencias registradas.`
+                                                    : `Stock real en "${selectedSource.warehouseName}" (${selectedSource.companyName}); los productos sin existencias no se pueden seleccionar.`}
                                     </p>
                                 </div>
 
@@ -741,8 +785,28 @@ function StockMovementForm({
                                                             `items.${index}.product_id`
                                                         )}
                                                     />
-                                                    <ProductSelector
+                                                    <StockProductSelector
+                                                        key={`${selectedSource?.companyId ?? "none"}-${selectedSource?.warehouseId ?? "none"}`}
                                                         label={`Producto ${index + 1}`}
+                                                        source={
+                                                            selectedSource &&
+                                                            !sourceCompanyMissing
+                                                                ? selectedSource
+                                                                : null
+                                                        }
+                                                        stockByProduct={
+                                                            sourceStockByProduct
+                                                        }
+                                                        stockLoading={
+                                                            sourceStockLoading
+                                                        }
+                                                        stockError={stockError}
+                                                        onRetryStock={() => {
+                                                            if (selectedSource)
+                                                                void loadSourceStock(
+                                                                    selectedSource
+                                                                );
+                                                        }}
                                                         value={productId}
                                                         inputRef={(input) => {
                                                             productInputRefs.current[
@@ -750,8 +814,9 @@ function StockMovementForm({
                                                             ] = input;
                                                         }}
                                                         error={
-                                                            errors.items?.[index]
-                                                                ?.product_id
+                                                            errors.items?.[
+                                                                index
+                                                            ]?.product_id
                                                         }
                                                         onSelect={(product) => {
                                                             void handleProductSelect(
@@ -832,9 +897,7 @@ function StockMovementForm({
                                                     />
 
                                                     {productId &&
-                                                        (stockLoading[
-                                                            productId
-                                                        ] ? (
+                                                        (sourceStockLoading ? (
                                                             <p className="text-[11px] text-muted-foreground">
                                                                 Validando stock...
                                                             </p>
@@ -918,7 +981,9 @@ function StockMovementForm({
 
                                 <Button
                                     type="submit"
-                                    disabled={isSubmitting || isLoadingStock}
+                                    disabled={
+                                        isSubmitting || sourceStockLoading
+                                    }
                                 >
                                     {isSubmitting
                                         ? "Guardando..."

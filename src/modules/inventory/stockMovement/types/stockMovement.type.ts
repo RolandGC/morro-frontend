@@ -1,3 +1,4 @@
+import { User } from "@/modules/core/user/types/user.types";
 import type { Warehouse } from "@/modules/core/warehouses/types/warehouse.types";
 import {
     stock_movement_status,
@@ -68,9 +69,10 @@ export interface StockMovement {
     stock_movement_items: StockMovementItem[];
     warehouses_stock_movements_source_warehouse_idTowarehouses?: Warehouse | null;
     warehouses_stock_movements_target_warehouse_idTowarehouses?: Warehouse | null;
+    users_stock_movements_created_byTousers?: User | null;
 }
 
-/** Espejo de CreateStockMovementDto: origen = otra empresa, destino = sesión activa. */
+/** Espejo de CreateStockMovementDto: origen = almacén elegido, destino = sesión activa. */
 export interface CreateStockMovementPayload {
     source_warehouse_id: string;
     target_warehouse_id: string;

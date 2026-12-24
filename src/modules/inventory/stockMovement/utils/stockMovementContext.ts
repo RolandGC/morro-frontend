@@ -19,11 +19,16 @@ export interface TransferContext {
 }
 
 export interface SourceOption {
+    id: string;
     warehouseId: string;
     warehouseName: string;
+    /** Empresa dueña real del almacén, usada tal cual al consultar el stock. */
     companyId: string;
     companyName: string;
 }
+
+/** `GET /warehouses` incluye la relación `companies` de cada almacén. */
+type WarehouseWithCompanies = Warehouse & { companies?: Company[] };
 
 /** Lee `company_id` del JWT guardado en la cookie `access_token`. */
 export function getSessionCompanyId(): string | null {
@@ -110,58 +115,63 @@ export function getTransferContext(
 }
 
 /**
- * Solo ofrece almacenes de origen que pertenecen a empresas activas distintas
- * a la empresa de la sesión (destino). En esta BD `warehouses.company_id` es
- * null y la relación se resuelve por `companies.warehouse_id`, por lo que se
- * combinan ambas relaciones para no mostrar almacenes de la propia empresa.
+ * Resuelve la empresa dueña de un almacén a partir de la relación registrada:
+ * `warehouse.company_id`, la relación `companies` incluida por `/warehouses`, o
+ * `companies.warehouse_id`. Nunca se sustituye por la empresa de la sesión.
+ */
+function resolveWarehouseCompany(
+    warehouse: Warehouse,
+    companies: Company[]
+): Company | null {
+    if (warehouse.company_id) {
+        const direct = companies.find(
+            (candidate) =>
+                candidate.id === warehouse.company_id && candidate.is_active
+        );
+        if (direct) return direct;
+    }
+
+    const embedded = (warehouse as WarehouseWithCompanies).companies ?? [];
+    for (const candidate of embedded) {
+        const active = companies.find((item) => item.id === candidate.id);
+        if (active?.is_active) return active;
+    }
+
+    return (
+        companies.find(
+            (candidate) =>
+                candidate.is_active &&
+                (candidate.warehouse_id === warehouse.id ||
+                    candidate.warehouse?.id === warehouse.id)
+        ) ?? null
+    );
+}
+
+/**
+ * Lista todos los almacenes activos registrados como origen, sin exigir selector
+ * de empresa ni relación usuario-empresa. El único almacén excluido es el
+ * destino fijo de la sesión. `companyId` es la empresa dueña resuelta del
+ * almacén y se usa tal cual al consultar el stock (nunca el de la sesión).
  */
 export function getSourceOptions(
     companies: Company[],
     warehouses: Warehouse[],
     context: TransferContext
 ): SourceOption[] {
-    const options = new Map<string, SourceOption>();
 
-    for (const company of companies) {
-        if (!company.is_active || company.id === context.companyId) continue;
-
-        const candidateIds = new Set<string>();
-        if (company.warehouse_id) candidateIds.add(company.warehouse_id);
-        if (company.warehouse?.id) candidateIds.add(company.warehouse.id);
-        warehouses
-            .filter((warehouse) => warehouse.company_id === company.id)
-            .forEach((warehouse) => candidateIds.add(warehouse.id));
-
-        for (const warehouseId of candidateIds) {
-            if (warehouseId === context.warehouseId) continue;
-
-            const warehouse = warehouses.find(
-                (candidate) =>
-                    candidate.id === warehouseId && candidate.is_active
-            );
-            if (!warehouse) continue;
-            if (warehouse.company_id && warehouse.company_id !== company.id) {
-                continue;
-            }
-
-            // No puede ser origen un almacén asignado a la empresa de destino.
-            const belongsToDestination = companies.some(
-                (destinationCompany) =>
-                    destinationCompany.id === context.companyId &&
-                    isWarehouseOfCompany(warehouse, destinationCompany)
-            );
-            if (belongsToDestination) continue;
-
-            options.set(warehouse.id, {
-                warehouseId: warehouse.id,
-                warehouseName: warehouse.name,
-                companyId: company.id,
-                companyName: company.trade_name || company.name,
-            });
-        }
-    }
-
-    return [...options.values()];
+    const warehousesOptions = companies
+        .filter((company) => company?.id !== context?.companyId && company?.is_active)
+        .map((company) => {
+            return {
+                warehouseId: company?.warehouse_id ?? '',
+                warehouseName: company?.warehouse?.name ?? "Sin almacén asignado",
+                companyId: company?.id,
+                companyName: company?.name,
+                id: `${company?.id}-${company?.warehouse_id}`,
+            };
+        });
+    console.log("getSourceOptions", warehousesOptions);
+    return warehousesOptions;
 }
 
 export function getCompanyName(

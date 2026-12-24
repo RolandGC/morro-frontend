@@ -157,7 +157,7 @@ export default function StockMovementDetailModal({
                         <SectionCard
                             icon={ArrowLeftRight}
                             title="Información del traspaso"
-                            description="Traslado desde el almacén de otra empresa hacia el almacén activo de la sesión; no genera documentos de venta ni pago."
+                            description="Traslado desde el almacén de origen seleccionado hacia el almacén activo de la sesión; no genera documentos de venta ni pago."
                         >
                             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                 <SummaryItem label="Empresa origen" value={sourceCompany} />

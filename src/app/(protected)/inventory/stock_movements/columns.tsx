@@ -117,7 +117,7 @@ function StockMovementActions({
                 fresh.target_warehouse_id === context.warehouseId &&
                 Boolean(fresh.source_company_id) &&
                 Boolean(fresh.source_warehouse_id) &&
-                fresh.source_company_id !== context.companyId &&
+                fresh.source_warehouse_id !== context.warehouseId &&
                 sourceOptions.some(
                     (option) =>
                         option.warehouseId === fresh.source_warehouse_id &&
@@ -126,7 +126,7 @@ function StockMovementActions({
 
             if (!isConsistent) {
                 await showError(
-                    "El traspaso no corresponde a un origen de otra empresa o su destino no es el almacén de la sesión"
+                    "El traspaso no corresponde a un almacén de origen registrado o su destino no es el almacén de la sesión"
                 );
                 return;
             }
@@ -332,8 +332,7 @@ export const getColumns = ({
         header: "Confirmado",
     }, */
     {
-        accessorFn: (row) =>
-            getUserName(row.approved_by ?? row.created_by, users),
+        accessorFn: (row) => row.users_stock_movements_created_byTousers?.name ?? "—",
         id: "responsable",
         header: "Responsable",
     },

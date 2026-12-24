@@ -16,6 +16,7 @@ export const endpoints = {
     },
     COMPANIES: {
         GET_ALL: `${baseUrl}/companies`,
+        GET_ALL_NOFILTER: `${baseUrl}/companies/all`,
         CREATE: `${baseUrl}/companies`,
         UPDATE: `${baseUrl}/companies`,
         DELETE: `${baseUrl}/companies`,

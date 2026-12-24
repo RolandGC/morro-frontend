@@ -13,6 +13,12 @@ class CompanyService {
         });
         return response;
     }
+    async getAllCompaniesNofilter(params?: CompanyQueryParams): Promise<AxiosResponse<PaginationResponse<Company>>> {
+        const response = await apiClient.get(endpoints.COMPANIES.GET_ALL_NOFILTER, {
+            params,
+        });
+        return response;
+    }
     async create(company: CompanyForm): Promise<AxiosResponse<Company>> {
         const response = await apiClient.post(endpoints.COMPANIES.CREATE, company);
         return response;

@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Espejo de CreateStockMovementDto. El almacén de destino (empresa y almacén
  * activos de la sesión) se toma automáticamente del contexto, por lo que el
- * formulario solo solicita el almacén de origen (de otra empresa), notas e
+ * formulario solo solicita el almacén de origen (cualquiera registrado), notas e
  * ítems.
  */
 const stockMovementItemSchema = z.object({
