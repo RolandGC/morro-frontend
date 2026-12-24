@@ -18,7 +18,7 @@ export function saleDetailToForm(sale: SaleDetail): SaleForm {
       product_unit_id: item.product_unit_id,
       quantity: Number(item.quantity ?? 0),
       unit_quantity: Number(item.unit_quantity ?? 1),
-      unit_price: Number(item.unit_price ?? 0),
+      unit_price: item.is_bonus === true ? 0 : Number(item.unit_price ?? 0),
       igv_amount: 0,
       subtotal: 0,
       is_bonus: item.is_bonus === true,

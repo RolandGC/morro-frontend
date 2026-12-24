@@ -68,6 +68,13 @@ class CashboxService {
         );
         return response;
     }
+
+    async exportClosure(id: string): Promise<AxiosResponse<Base64File>> {
+        const response = await apiClient.get<Base64File>(
+            endpoints.CASH_SESSIONS.REPORT_CLOSURE(id)
+        );
+        return response;
+    }
 }
 
 export const cashboxService = new CashboxService();

@@ -1,8 +1,9 @@
-import { ChevronDown, Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Minus, MoreVertical, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
@@ -24,6 +25,9 @@ interface ProductCardProps {
     onSelectUnit?: (unitId: string) => void;
     unitPrice?: number;
     onChangeUnitPrice?: (q: number) => void;
+    isBonus?: boolean;
+    onToggleBonus?: (isBonus: boolean) => void;
+    unitPriceError?: string | null;
     availableStock: number;
 }
 
@@ -45,6 +49,9 @@ export function ProductCard({
     onSelectUnit,
     unitPrice,
     onChangeUnitPrice,
+    isBonus = false,
+    onToggleBonus,
+    unitPriceError,
     availableStock,
 }: ProductCardProps) {
     const unitList = units ?? product.product_units ?? [];
@@ -205,29 +212,64 @@ export function ProductCard({
                         Precio unitario
                     </label>
 
-                    <div className="relative">
-                        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                            S/
-                        </span>
+                    <div className="flex items-start gap-1">
+                        <div className="relative min-w-0 flex-1">
+                            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                                S/
+                            </span>
 
-                        <Input
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            step="any"
-                            value={unitPrice || ""}
-                            placeholder="0"
-                            aria-label={`Precio unitario de ${product.name}`}
-                            onChange={(e) => {
-                                const value = e.target.value;
+                            <Input
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                step="any"
+                                value={isBonus ? 0 : unitPrice || ""}
+                                placeholder="0"
+                                disabled={isBonus}
+                                aria-label={`Precio unitario de ${product.name}`}
+                                onChange={(e) => {
+                                    const value = e.target.value;
 
-                                onChangeUnitPrice?.(
-                                    value === "" ? 0 : Number(value)
-                                );
-                            }}
-                            className="money h-9 w-full rounded-lg border bg-background pl-7 pr-2 text-right text-sm font-medium outline-none"
-                        />
+                                    onChangeUnitPrice?.(
+                                        value === "" ? 0 : Number(value)
+                                    );
+                                }}
+                                className="money h-9 w-full rounded-lg border bg-background pl-7 pr-2 text-right text-sm font-medium outline-none disabled:cursor-not-allowed disabled:opacity-70"
+                            />
+                        </div>
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-9 w-9 shrink-0"
+                                    aria-label={`Opciones de bonificación de ${product.name}`}
+                                    title="Opciones del producto"
+                                >
+                                    <MoreVertical className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+
+                            <DropdownMenuContent align="end" className="min-w-40">
+                                <DropdownMenuCheckboxItem
+                                    checked={isBonus}
+                                    onCheckedChange={(checked) =>
+                                        onToggleBonus?.(checked === true)
+                                    }
+                                    className="cursor-pointer"
+                                >
+                                    Bonificación
+                                </DropdownMenuCheckboxItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
+                    {unitPriceError && (
+                        <p className="mt-1 text-[11px] font-medium text-destructive">
+                            {unitPriceError}
+                        </p>
+                    )}
                 </div>
             </div>
         </div>
