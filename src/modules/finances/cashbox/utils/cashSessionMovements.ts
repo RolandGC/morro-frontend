@@ -18,6 +18,26 @@ export function formatCashSessionDateTime(
     }).format(date);
 }
 
+function getOrderNoteLabel(
+    sale:
+        | {
+              issued_documents?: Array<{
+                  series?: string | null;
+                  number?: number | null;
+              }> | null;
+          }
+        | null
+        | undefined,
+): string | null {
+    const document = sale?.issued_documents?.find(
+        (item) => item.series && item.number !== null && item.number !== undefined
+    );
+    if (!document?.series || document.number === null || document.number === undefined) {
+        return null;
+    }
+    return `${document.series}-${String(document.number).padStart(4, "0")}`;
+}
+
 function toNumber(value: number | string | null | undefined): number {
     if (value === null || value === undefined || value === "") return 0;
     const parsed = Number(value);
@@ -74,6 +94,7 @@ export function getCashSessionMovements(
                 payment.sales?.status === "cancelled"
                     ? "Pago de venta anulada"
                     : "Pago de venta",
+            order_note_label: getOrderNoteLabel(payment.sales),
         });
     }
 
@@ -93,6 +114,7 @@ export function getCashSessionMovements(
             payment_date: refund.refunded_at ?? null,
             amount: -amount,
             description: "Devolución por venta anulada",
+            order_note_label: getOrderNoteLabel(refund.sales),
         });
     }
 
@@ -113,6 +135,7 @@ export function getCashSessionMovements(
             payment_date: payment.payment_date ?? null,
             amount,
             description: "Cobro de crédito",
+            order_note_label: getOrderNoteLabel(payment.receivables?.sales),
         });
     }
 

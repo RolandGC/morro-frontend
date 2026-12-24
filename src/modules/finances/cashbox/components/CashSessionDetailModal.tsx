@@ -249,6 +249,7 @@ export function CashSessionDetailModal({
                                     <TableRow>
                                         <TableHead>Fecha</TableHead>
                                         <TableHead>Tipo</TableHead>
+                                        <TableHead>Nota de pedido</TableHead>
                                         <TableHead>Cuenta</TableHead>
                                         <TableHead>Descripción</TableHead>
                                         <TableHead className="text-right">
@@ -260,7 +261,7 @@ export function CashSessionDetailModal({
                                     {movements.length === 0 ? (
                                         <TableRow>
                                             <TableCell
-                                                colSpan={5}
+                                                colSpan={6}
                                                 className="h-20 text-center text-muted-foreground"
                                             >
                                                 No hay movimientos vinculados a esta
@@ -281,6 +282,9 @@ export function CashSessionDetailModal({
                                                         : movement.type === "refund"
                                                             ? "Devolución"
                                                             : "Cobro"}
+                                                </TableCell>
+                                                <TableCell className="font-medium">
+                                                    {movement.order_note_label ?? "—"}
                                                 </TableCell>
                                                 <TableCell>
                                                     {movement.payment_account_name}

@@ -34,6 +34,10 @@ export interface CashSessionRelatedSale {
     status?: string;
     sale_type?: string;
     total?: number | string | null;
+    issued_documents?: Array<{
+        series?: string | null;
+        number?: number | null;
+    }> | null;
 }
 
 export interface CashSessionSalePayment {
@@ -85,6 +89,7 @@ export interface CashSessionMovement {
     payment_date: string | null;
     amount: number;
     description: string;
+    order_note_label: string | null;
 }
 
 /** Saldo calculado por cuenta: apertura + movimientos = esperado. */
