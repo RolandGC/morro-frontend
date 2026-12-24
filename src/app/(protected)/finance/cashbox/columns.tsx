@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
-import { Download, Eye, Loader2, LockKeyhole } from "lucide-react";
+import { Download, Eye, Loader2, LockKeyhole, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/hooks/useToast";
-import { downloadBase64File } from "@/modules/reports/utils/download";
+import { base64ToBlob, downloadBase64File } from "@/modules/reports/utils/download";
 import { cashboxService } from "@/modules/finances/cashbox/services/cashbox.service";
 import type { Cashbox } from "@/modules/finances/cashbox/types/cashbox.types";
 import {
@@ -172,7 +172,10 @@ export const getColumns = ({
                         <Eye className="size-4" />
                     </Button>
                     {canExport && (
-                        <ExportReportButton sessionId={session.id} />
+                        <>
+                            <ExportReportButton sessionId={session.id} />
+                            <PrintClosureButton sessionId={session.id} />
+                        </>
                     )}
                     {isOpen && canClose && isOwnSession && (
                         <Button
@@ -236,6 +239,69 @@ function ExportReportButton({ sessionId }: { sessionId: string }) {
                 <Loader2 className="size-4 animate-spin" />
             ) : (
                 <Download className="size-4" />
+            )}
+        </Button>
+    );
+}
+
+function PrintClosureButton({ sessionId }: { sessionId: string }) {
+    const [loading, setLoading] = useState(false);
+    const { notify } = useToast();
+
+    const handlePrint = async () => {
+        const newTab = window.open("", "_blank");
+        if (!newTab) {
+            notify(
+                "El navegador bloqueó la nueva pestaña. Habilita las ventanas emergentes e inténtalo nuevamente.",
+                "error",
+                5000
+            );
+            return;
+        }
+
+        newTab.document.title = "Cierre de caja";
+        setLoading(true);
+        try {
+            const response = await cashboxService.exportClosure(sessionId);
+            if (!response.data?.base64) {
+                throw new Error("No se recibió el documento de cierre de caja");
+            }
+
+            const blob = base64ToBlob(
+                response.data.base64,
+                response.data.mime_type || "application/pdf"
+            );
+            const url = URL.createObjectURL(blob);
+            newTab.location.href = url;
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+            notify("Resumen de cierre de caja generado correctamente", "success", 3000);
+        } catch (error) {
+            newTab.close();
+            notify(
+                getCashSessionErrorMessage(
+                    error,
+                    "No se pudo generar el resumen de cierre de caja"
+                ),
+                "error",
+                5000
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <Button
+            variant="ghost"
+            size="icon"
+            title="Imprimir resumen de cierre de caja"
+            onClick={() => void handlePrint()}
+            disabled={loading}
+        >
+            {loading ? (
+                <Loader2 className="size-4 animate-spin" />
+            ) : (
+                <Printer className="size-4" />
             )}
         </Button>
     );
