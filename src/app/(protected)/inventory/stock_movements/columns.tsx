@@ -314,12 +314,12 @@ export const getColumns = ({
             <TransferTypeBadge type={row.original.transfer_type} />
         ),
     },
-    {
+    /* {
         accessorFn: (row) => row.status,
         id: "estado",
         header: "Estado",
         cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
+    }, */
     {
         accessorFn: (row) => formatDateTime(row.created_at),
         id: "fecha_registro",

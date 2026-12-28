@@ -315,14 +315,9 @@ export default function StockProductSelector({
                                             </p>
 
                                             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                                <span>
-                                                    Código:{" "}
-                                                    {getProductCode(product)}
-                                                </span>
                                                 {product.brands?.name && (
                                                     <span>
-                                                        Marca:{" "}
-                                                        {product.brands.name}
+                                                        {product.brands.name} · {product.model ?? "—"}
                                                     </span>
                                                 )}
                                             </div>

@@ -172,27 +172,27 @@ export default function StockMovementDetailModal({
                                         />
                                     }
                                 />
-                                <SummaryItem
+                               {/*  <SummaryItem
                                     label="Estado"
                                     value={<StatusBadge status={movement.status} />}
-                                />
+                                /> */}
                                 <SummaryItem
                                     label="Fecha de registro"
                                     value={formatDateTime(movement.created_at)}
                                 />
-                                <SummaryItem
+                               {/*  <SummaryItem
                                     label="Fecha de confirmación"
                                     value={
                                         movement.confirmed_at
                                             ? formatDateTime(movement.confirmed_at)
                                             : "—"
                                     }
-                                />
+                                /> */}
                                 <SummaryItem
                                     label="Usuario responsable"
-                                    value={getUserName(movement.created_by, users)}
+                                            value={getUserName(movement.users_stock_movements_created_byTousers?.name, users)}
                                 />
-                                <SummaryItem
+                                {/* <SummaryItem
                                     label={
                                         movement.status === "cancelled"
                                             ? "Cancelado por"
@@ -202,7 +202,7 @@ export default function StockMovementDetailModal({
                                         movement.approved_by,
                                         users
                                     )}
-                                />
+                                /> */}
                             </div>
 
                             {movement.notes && (
@@ -265,7 +265,7 @@ export default function StockMovementDetailModal({
                                                             </p>
                                                             {model && (
                                                                 <p className="text-xs text-muted-foreground">
-                                                                    {model}
+                                                                    {item.products?.brands?.name} · {model}
                                                                 </p>
                                                             )}
                                                         </TableCell>

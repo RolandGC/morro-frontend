@@ -4,6 +4,7 @@ import {
     stock_movement_status,
     transfer_type,
 } from "@/types/types";
+import { Brand } from "../../brands/types/brand.types";
 
 /**
  * Espejo de QueryStockMovementsDto. El backend no admite filtros por fecha,
@@ -24,6 +25,13 @@ export interface StockMovementProduct {
     name: string | null;
     model: string | null;
     unit_base: string | null;
+    category_id: string | null;
+    brand_id: string | null;
+    track_stock: true,
+    is_active: true,
+    created_at: string | null;
+    updated_at: string | null;
+    brands: Brand | null;
 }
 
 export interface StockMovementProductUnit {
