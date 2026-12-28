@@ -362,18 +362,6 @@ function StockMovementForm({
             return;
         }
 
-        if (available <= 0) {
-            const message = `Sin stock disponible en "${selectedSource.warehouseName}" (${selectedSource.companyName}). ${formatAvailableStock(
-                available,
-                getConversionFactor(initialDefault?.conversion_factor),
-                initialDefault?.name ?? product.unit_base ?? "unidad",
-                product.unit_base ?? "unidad base"
-            )}`;
-            setError(message);
-            notify(message, "error");
-            return;
-        }
-
         setValue(`items.${index}.product_id`, product.id, {
             shouldDirty: true,
             shouldTouch: true,
@@ -478,36 +466,31 @@ function StockMovementForm({
             baseUnitName: baseUnitByProduct[item.product_id] ?? "unidad base",
         }));
 
-        const { shortages, fetchFailed } =
-            await validateSourceStockAvailability(
-                source.companyId,
-                source.warehouseId,
-                requirements
-            );
-
-        const errorsByRow: Record<string, string> = {};
+        // Consultamos el stock para mantener actualizada la información.
+        // Los faltantes ya no bloquean la transferencia.
+        const { fetchFailed } = await validateSourceStockAvailability(
+            source.companyId,
+            source.warehouseId,
+            requirements
+        );
 
         if (fetchFailed) {
-            const message = `No se pudo validar el stock en "${source.warehouseName}". Intente nuevamente.`;
+            const message = `No se pudo consultar el stock en "${source.warehouseName}". Intente nuevamente.`;
+
             fields.forEach((field) => {
-                errorsByRow[field.id] = message;
+                setRowStockErrors((previous) => ({
+                    ...previous,
+                    [field.id]: message,
+                }));
             });
-            setRowStockErrors(errorsByRow);
+
             return false;
         }
 
-        for (const shortage of shortages) {
-            form.items.forEach((item, rowIndex) => {
-                if (item.product_id !== shortage.productId) return;
-                const fieldId = fields[rowIndex]?.id;
-                if (fieldId) errorsByRow[fieldId] = shortage.message;
-            });
-        }
+        setRowStockErrors({});
 
-        setRowStockErrors(errorsByRow);
-        return shortages.length === 0;
+        return true;
     };
-
 
     const onSubmit = async (form: StockMovementForm) => {
         if (!context) {

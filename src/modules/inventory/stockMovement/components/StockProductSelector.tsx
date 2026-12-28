@@ -172,10 +172,7 @@ export default function StockProductSelector({
                     )
                 );
 
-                if (
-                    exactBarcodeProduct &&
-                    (stockByProduct[exactBarcodeProduct.id] ?? 0) > 0
-                ) {
+                if (exactBarcodeProduct) {
                     handleSelect(exactBarcodeProduct);
                     return;
                 }
@@ -282,30 +279,15 @@ export default function StockProductSelector({
                             </div>
                         ) : visibleResults.length > 0 ? (
                             visibleResults.map((product) => {
-                                const available =
-                                    stockByProduct[product.id] ?? 0;
+                                const available = stockByProduct[product.id] ?? 0;
                                 const noStock = available <= 0;
 
                                 return (
                                     <button
                                         key={product.id}
                                         type="button"
-                                        disabled={noStock}
-                                        aria-disabled={noStock}
-                                        title={
-                                            noStock
-                                                ? `Sin stock en "${source?.warehouseName}"`
-                                                : undefined
-                                        }
-                                        onClick={() => {
-                                            if (!noStock) handleSelect(product);
-                                        }}
-                                        className={cn(
-                                            "flex w-full items-start gap-3 border-b p-3 text-left last:border-0",
-                                            noStock
-                                                ? "cursor-not-allowed opacity-50"
-                                                : "hover:bg-accent"
-                                        )}
+                                        onClick={() => handleSelect(product)}
+                                        className="flex w-full items-start gap-3 border-b p-3 text-left last:border-0 hover:bg-accent"
                                     >
                                         <Package className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
@@ -327,23 +309,24 @@ export default function StockProductSelector({
                                             <span
                                                 className={cn(
                                                     "text-xs font-medium",
-                                                    noStock
-                                                        ? "text-red-600"
-                                                        : "text-emerald-700"
+                                                    noStock ? "text-red-600" : "text-emerald-700"
                                                 )}
                                             >
-                                                Stock:{" "}
-                                                {formatNumber(
-                                                    available,
-                                                    stockFormatOptions
-                                                )}
+                                                Stock: {formatNumber(available, stockFormatOptions)}
                                             </span>
+
+                                            {noStock && (
+                                                <span className="text-[10px] text-amber-600">
+                                                    Stock insuficiente
+                                                </span>
+                                            )}
+
                                             <span className="text-[11px] text-muted-foreground">
                                                 {source?.warehouseName}
                                             </span>
                                         </div>
 
-                                        {value === product.id && !noStock && (
+                                        {value === product.id && (
                                             <Check className="mt-0.5 size-4 text-primary" />
                                         )}
                                     </button>
