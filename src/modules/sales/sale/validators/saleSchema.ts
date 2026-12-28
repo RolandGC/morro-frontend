@@ -80,6 +80,8 @@ export const saleSchema = z.object({
 
   sale_date: z.string().optional(),
 
+  observations: z.string().max(300, "Las observaciones no pueden superar los 300 caracteres").optional(),
+
   items: z
     .array(saleItemSchema)
     .min(1, "Debe agregar al menos un producto"),
@@ -120,6 +122,7 @@ export function createEmptySaleForm(): SaleForm {
     exchange_rate: 1,
     sale_type: sale_type.cash,
     sale_date: undefined,
+    observations: "",
     items: [],
     payments: [],
   };

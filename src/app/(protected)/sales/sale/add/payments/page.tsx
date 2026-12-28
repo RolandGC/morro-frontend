@@ -66,9 +66,9 @@ export default function PagoStep() {
     const saleTypes = isAnonymous
         ? [{ id: sale_type.cash, name: "Al contado" }]
         : [
-              { id: sale_type.cash, name: "Al contado" },
-              { id: sale_type.credit, name: "Crédito" },
-          ];
+            { id: sale_type.cash, name: "Al contado" },
+            { id: sale_type.credit, name: "Crédito" },
+        ];
 
     useEffect(() => {
         if (isAnonymous && watch("sale_type") === sale_type.credit) {
@@ -268,9 +268,9 @@ export default function PagoStep() {
                 isEditing && editingSaleId
                     ? await saleService.update(editingSaleId, payload)
                     : await saleService.create({
-                          ...payload,
-                          auto_confirm: AUTO_CONFIRM_SALES,
-                      });
+                        ...payload,
+                        auto_confirm: AUTO_CONFIRM_SALES,
+                    });
 
             if (response.status === 201 || response.status === 200) {
                 let saleWithNote = response.data as unknown as CreatedSale;
@@ -409,6 +409,11 @@ export default function PagoStep() {
         router.push("/sales/sale");
     };
 
+    console.log({
+        draft: useSaleStore.getState().draft?.observations,
+        form: watch("observations"),
+    });
+
     return (
         <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
             <PageHeader
@@ -485,9 +490,16 @@ export default function PagoStep() {
                         }}
                     />
                 </div>
+                <div className="p-5">
+                    <InputText
+                        name="observations"
+                        label="Comentarios"
+                        register={register}
+                    />
+                </div>
             </section>
 
-            
+
             {/* =========================================================
             CONTENIDO PRINCIPAL
         ========================================================== */}
@@ -701,10 +713,10 @@ export default function PagoStep() {
 
                         <div
                             className={`rounded-xl px-4 py-2 ${pendingAmount > 0
-                                    ? "bg-warning/15 text-warning-foreground dark:text-warning"
-                                    : paymentDifference > 0
-                                        ? "bg-info/10 text-info"
-                                        : "bg-success/10 text-success"
+                                ? "bg-warning/15 text-warning-foreground dark:text-warning"
+                                : paymentDifference > 0
+                                    ? "bg-info/10 text-info"
+                                    : "bg-success/10 text-success"
                                 }`}
                         >
                             <p className="text-xs font-medium">
@@ -829,8 +841,8 @@ export default function PagoStep() {
                                             ? "La venta quedó pendiente. Puedes confirmarla o emitir la boleta desde aquí."
                                             : createdSale?.status === sale_status.paid ||
                                                 createdSale?.status === sale_status.delivered
-                                              ? "La venta se registró y confirmó correctamente."
-                                              : "La venta se registró correctamente."}
+                                                ? "La venta se registró y confirmó correctamente."
+                                                : "La venta se registró correctamente."}
                                     </p>
                                 </div>
                             </div>
@@ -838,37 +850,37 @@ export default function PagoStep() {
 
                         {(createdSale?.edit_info?.closed_cash_session_edited ||
                             createdSale?.edit_info?.daily_closing_recalculation_required) && (
-                            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
-                                <div className="flex items-start gap-2">
-                                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                                    <div className="space-y-1">
-                                        {createdSale?.edit_info?.closed_cash_session_edited && (
-                                            <p>
-                                                La caja original ya estaba cerrada. Los pagos se actualizaron en esa misma sesión sin reabrirla; el monto declarado original se conserva y la diferencia se refleja en el reporte de caja.
-                                            </p>
-                                        )}
-                                        {createdSale?.edit_info?.daily_closing_recalculation_required && (
-                                            <p>
-                                                El cierre diario de esta fecha quedó desactualizado. Debes pulsar <strong>Recalcular</strong> en Cierre diario.
-                                            </p>
-                                        )}
+                                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+                                    <div className="flex items-start gap-2">
+                                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                        <div className="space-y-1">
+                                            {createdSale?.edit_info?.closed_cash_session_edited && (
+                                                <p>
+                                                    La caja original ya estaba cerrada. Los pagos se actualizaron en esa misma sesión sin reabrirla; el monto declarado original se conserva y la diferencia se refleja en el reporte de caja.
+                                                </p>
+                                            )}
+                                            {createdSale?.edit_info?.daily_closing_recalculation_required && (
+                                                <p>
+                                                    El cierre diario de esta fecha quedó desactualizado. Debes pulsar <strong>Recalcular</strong> en Cierre diario.
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
+                                    {createdSale?.edit_info?.daily_closing_recalculation_required && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="mt-3 w-full"
+                                            onClick={() => {
+                                                setSuccessDialogOpen(false);
+                                                router.push("/finance/daily-closings");
+                                            }}
+                                        >
+                                            Ir a Cierre diario
+                                        </Button>
+                                    )}
                                 </div>
-                                {createdSale?.edit_info?.daily_closing_recalculation_required && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="mt-3 w-full"
-                                        onClick={() => {
-                                            setSuccessDialogOpen(false);
-                                            router.push("/finance/daily-closings");
-                                        }}
-                                    >
-                                        Ir a Cierre diario
-                                    </Button>
-                                )}
-                            </div>
-                        )}
+                            )}
 
                         <div className="grid gap-2">
                             {createdSale?.notaPedidoBase64 && (
