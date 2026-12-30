@@ -24,6 +24,7 @@ class BackupService {
   async download(id: string): Promise<AxiosResponse<Blob>> {
     return apiClient.get(endpoints.BACKUPS.DOWNLOAD(id), {
       responseType: "blob",
+      timeout: 10 * 60 * 1000,
     });
   }
 }

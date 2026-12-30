@@ -246,10 +246,11 @@ export default function BackupsPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast("Backup cifrado descargado", "success");
     } catch (error) {
-      showToast(
-        getErrorMessage(error, "No se pudo descargar el backup"),
-        "error"
-      );
+      const message =
+        isAxiosError(error) && error.code === "ECONNABORTED"
+          ? "La descarga tardó demasiado. Intenta nuevamente."
+          : getErrorMessage(error, "No se pudo descargar el backup");
+      showToast(message, "error");
     } finally {
       setDownloadingId(null);
     }
