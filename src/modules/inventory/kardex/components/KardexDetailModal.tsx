@@ -102,6 +102,15 @@ export default function KardexDetailModal() {
               .join(" · ")
         : "—";
 
+    const orderNoteLabel = entry?.sale
+        ? entry.sale.order_note_series &&
+          entry.sale.order_note_number !== null
+            ? `${entry.sale.order_note_series}-${String(
+                  entry.sale.order_note_number
+              ).padStart(4, "0")}`
+            : "—"
+        : "—";
+
     return (
         <Dialog
             open={detailId !== null}
@@ -213,6 +222,24 @@ export default function KardexDetailModal() {
                             title="Documento de origen"
                             description="Referencia registrada por el movimiento que originó el kardex."
                         >
+                            {entry.sale && (
+                                <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                                    <SummaryItem
+                                        label="Fecha de venta"
+                                        value={
+                                            entry.sale.sale_date
+                                                ? formatDateTime(
+                                                      entry.sale.sale_date
+                                                  )
+                                                : "—"
+                                        }
+                                    />
+                                    <SummaryItem
+                                        label="Nota de pedido"
+                                        value={orderNoteLabel}
+                                    />
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <SummaryItem
                                     label="Tipo de referencia"

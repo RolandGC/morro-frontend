@@ -17,6 +17,13 @@ export interface KardexQueryParams {
     date_to?: string;
 }
 
+export interface KardexSaleReference {
+    id: string;
+    sale_date: string | null;
+    order_note_series: string | null;
+    order_note_number: number | null;
+}
+
 /**
  * Fila real de `kardex`. Los decimales de Prisma se serializan como string en
  * JSON, por eso se tipan como unión con número.
@@ -42,4 +49,5 @@ export interface KardexEntry {
     products?: Product | null;
     warehouses?: Warehouse | null;
     users?: User | null;
+    sale?: KardexSaleReference | null;
 }
