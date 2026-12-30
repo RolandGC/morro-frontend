@@ -20,6 +20,12 @@ class BackupService {
   async create(): Promise<AxiosResponse<BackupJob>> {
     return apiClient.post(endpoints.BACKUPS.CREATE);
   }
+
+  async download(id: string): Promise<AxiosResponse<Blob>> {
+    return apiClient.get(endpoints.BACKUPS.DOWNLOAD(id), {
+      responseType: "blob",
+    });
+  }
 }
 
 export const backupService = new BackupService();

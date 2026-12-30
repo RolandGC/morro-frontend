@@ -226,6 +226,7 @@ export const endpoints = {
         GET_ALL: `${baseUrl}/backups`,
         CREATE: `${baseUrl}/backups`,
         GET_BY_ID: (id: string) => `${baseUrl}/backups/${id}`,
+        DOWNLOAD: (id: string) => `${baseUrl}/backups/${id}/download`,
     },
     BILLING: {
         ACCOUNT_GET: `${baseUrl}/billing/account`,

@@ -6,6 +6,7 @@ import {
   Clock,
   CloudOff,
   DatabaseBackup,
+  Download,
   HardDrive,
   RefreshCw,
 } from "lucide-react";
@@ -154,6 +155,7 @@ export default function BackupsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const hasActiveJob = useMemo(
     () => jobs.some((job) => ACTIVE_STATUSES.includes(job.status)),
@@ -228,6 +230,31 @@ export default function BackupsPage() {
     }
   };
 
+  const handleDownload = async (job: BackupJob) => {
+    if (downloadingId || !job.file_name) return;
+    setDownloadingId(job.id);
+    try {
+      const response = await backupService.download(job.id);
+      const blob = response.data;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = job.file_name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Backup cifrado descargado", "success");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "No se pudo descargar el backup"),
+        "error"
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   const totalPages = meta?.totalPages ?? 1;
   const total = meta?.total ?? 0;
 
@@ -243,7 +270,7 @@ export default function BackupsPage() {
     <div className="container mx-auto space-y-4 px-4 py-4">
       <PageHeader
         title="Backups"
-        description="Respaldos cifrados de la base de datos en el servidor y en el equipo secundario."
+        description="Respaldos cifrados de la base de datos en el VPS."
         icon={DatabaseBackup}
         actions={
           <RequirePermission permission="backups.create">
@@ -284,8 +311,8 @@ export default function BackupsPage() {
           bodyClassName="p-4"
         >
           <p className="text-sm text-muted-foreground">
-            Copia cifrada en un equipo on-premise mediante SSH. Sin servicios
-            de nube.
+            No configurada actualmente. Si se habilita, se envía a un equipo
+            on-premise mediante SSH, sin servicios de nube.
           </p>
         </SectionCard>
       </div>
@@ -328,6 +355,7 @@ export default function BackupsPage() {
                 <TableHead>Secundario</TableHead>
                 <TableHead>Tamaño</TableHead>
                 <TableHead>Detalle</TableHead>
+                <TableHead>Descarga</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -371,6 +399,29 @@ export default function BackupsPage() {
                       >
                         {job.file_name}
                       </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {job.local_status === "success" && job.file_name ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title="Descargar backup cifrado (.dump.gpg)"
+                        disabled={Boolean(downloadingId)}
+                        onClick={() => void handleDownload(job)}
+                      >
+                        <Download
+                          className={cn(
+                            "size-3.5",
+                            downloadingId === job.id && "animate-pulse"
+                          )}
+                        />
+                        {downloadingId === job.id
+                          ? "Descargando..."
+                          : "Descargar"}
+                      </Button>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
