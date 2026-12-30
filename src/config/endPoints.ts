@@ -222,6 +222,11 @@ export const endpoints = {
         GET_SELL: `${baseUrl}/boletas/sale`,
         GET_BY_ID: `${baseUrl}/boletas`
     },
+    BACKUPS: {
+        GET_ALL: `${baseUrl}/backups`,
+        CREATE: `${baseUrl}/backups`,
+        GET_BY_ID: (id: string) => `${baseUrl}/backups/${id}`,
+    },
     BILLING: {
         ACCOUNT_GET: `${baseUrl}/billing/account`,
         ACCOUNT_UPDATE: `${baseUrl}/billing/account`,

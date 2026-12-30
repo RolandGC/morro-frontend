@@ -36,6 +36,11 @@ const data = {
           url: "/core/series",
           permission: "companies.read",
         },
+        {
+          title: "Backups",
+          url: "/core/backups",
+          permission: "backups.read",
+        },
       ],
     },
 
